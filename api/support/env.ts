@@ -1,4 +1,3 @@
-
 import { resolveTarget, storefrontPath, storefrontUrl } from '../../support/targets';
 
 const target = resolveTarget();

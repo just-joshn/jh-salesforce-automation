@@ -132,7 +132,6 @@ export class CustomersClient extends ScapiClient {
     }
   }
 
-
   async getOrCreateWishlist(accessToken: string, customerId: string): Promise<CustomerProductList> {
     const listsResponse = await this.request.get(
       this.url(`customers/${customerId}/product-lists`),

@@ -18,7 +18,10 @@ export async function getOrCreateBasket(
   session: Session,
 ): Promise<{ basketId: string }> {
   const baskets = new BasketsClient(request);
-  const existing = await new CustomerBasketsClient(request).listCustomerBaskets(session.accessToken, session.customerId);
+  const existing = await new CustomerBasketsClient(request).listCustomerBaskets(
+    session.accessToken,
+    session.customerId,
+  );
   const open = existing.find((basket) => basket.status !== 'completed');
   if (open?.basketId) {
     return { basketId: open.basketId };
@@ -132,7 +135,6 @@ export async function placeSignedInOrder(
   card: CreditCardInput,
 ): Promise<OrderPlacement> {
   const baskets = new BasketsClient(request);
-  const checkout = new CheckoutClient(request);
   const { basketId } = await getOrCreateBasket(request, session);
   await baskets.addItem(session.accessToken, basketId, item.productId, item.price);
   return completeAndPlace(request, session, basketId, {
@@ -237,10 +239,7 @@ export async function nearestStore(
   request: APIRequestContext,
   accessToken: string,
 ): Promise<PickupStore> {
-  const stores = await new StoresClient(request).searchByPostalCode(
-    accessToken,
-    STORE_LOCATOR_ZIP,
-  );
+  const stores = await new StoresClient(request).searchByPostalCode(accessToken, STORE_LOCATOR_ZIP);
   const first = stores[0];
   if (!first) {
     throw new Error('store-search returned no stores');

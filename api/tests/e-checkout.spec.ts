@@ -171,29 +171,29 @@ test.describe('E. Checkout', { tag: '@checkout' }, () => {
 
   test('E4 - Signed-in checkout (contact info pre-authenticated)', {
     tag: ['@critical', '@destructive', '@nightly'],
-  }, async ({ request, workerAccount }) => {
+  }, async ({ request, shopperAccount }) => {
     const session = {
-      accessToken: workerAccount.accessToken,
-      customerId: workerAccount.customerId,
+      accessToken: shopperAccount.accessToken,
+      customerId: shopperAccount.customerId,
     };
     const { order } = await placeSignedInOrderFor(request, session);
 
     await test.step('Contact info is the authenticated account, not a guest email', () => {
       expect(order).toMatchObject({
-        customerInfo: { customerId: workerAccount.customerId },
+        customerInfo: { customerId: shopperAccount.customerId },
       });
       expect(order.customerInfo).not.toHaveProperty('email');
     });
 
     const history = await clients
       .customers(request)
-      .listOrders(workerAccount.accessToken, workerAccount.customerId);
+      .listOrders(shopperAccount.accessToken, shopperAccount.customerId);
     expect((history.data ?? []).map((entry) => entry.orderNo)).toContain(order.orderNo);
   });
 
   test(
     'E5 - Checkout payment gaps: PayPal, Salesforce Payments, One-Click (defect vs config-off)',
-    { tag: ['@defect', '@destructive', '@nightly'] },
+    { tag: ['@defect', '@nightly'] },
     async ({ request }, testInfo) => {
       const config = await readAppConfig(request);
 

@@ -5,23 +5,23 @@ import { getOrCreateBasket } from '../support/workflows';
 test.describe('C. Wishlist', { tag: '@wishlist' }, () => {
   test('C1 - Add a product to the wishlist (guest-authenticated)', {
     tag: ['@destructive', '@nightly'],
-  }, async ({ request, workerAccount }) => {
+  }, async ({ request, shopperAccount }) => {
     const customers = clients.customers(request);
 
-    await customers.clearWishlistItems(workerAccount.accessToken, workerAccount.customerId);
+    await customers.clearWishlistItems(shopperAccount.accessToken, shopperAccount.customerId);
 
     try {
       await test.step('First add creates the default list and the item appears in it', async () => {
         const list = await customers.getOrCreateWishlist(
-          workerAccount.accessToken,
-          workerAccount.customerId,
+          shopperAccount.accessToken,
+          shopperAccount.customerId,
         );
         expect(list.type).toBe('wish_list');
         expect(list.id).toBeTruthy();
 
         const item = await customers.addWishlistItem(
-          workerAccount.accessToken,
-          workerAccount.customerId,
+          shopperAccount.accessToken,
+          shopperAccount.customerId,
           list.id ?? '',
           PRODUCTS.hoopEarring.variantId,
         );
@@ -31,19 +31,19 @@ test.describe('C. Wishlist', { tag: '@wishlist' }, () => {
 
       await test.step('Duplicate add is a clean no-op: same item returned, no second row', async () => {
         const list = await customers.getOrCreateWishlist(
-          workerAccount.accessToken,
-          workerAccount.customerId,
+          shopperAccount.accessToken,
+          shopperAccount.customerId,
         );
         const listId = list.id ?? '';
         const first = await customers.addWishlistItem(
-          workerAccount.accessToken,
-          workerAccount.customerId,
+          shopperAccount.accessToken,
+          shopperAccount.customerId,
           listId,
           PRODUCTS.hoopEarring.variantId,
         );
         const duplicate = await customers.addWishlistItem(
-          workerAccount.accessToken,
-          workerAccount.customerId,
+          shopperAccount.accessToken,
+          shopperAccount.customerId,
           listId,
           PRODUCTS.hoopEarring.variantId,
         );
@@ -51,8 +51,8 @@ test.describe('C. Wishlist', { tag: '@wishlist' }, () => {
         expect(duplicate.quantity).toBe(1);
 
         const after = await customers.getWishlist(
-          workerAccount.accessToken,
-          workerAccount.customerId,
+          shopperAccount.accessToken,
+          shopperAccount.customerId,
           listId,
         );
         const rows = after.customerProductListItems ?? [];
@@ -61,27 +61,27 @@ test.describe('C. Wishlist', { tag: '@wishlist' }, () => {
         );
       });
     } finally {
-      await customers.clearWishlistItems(workerAccount.accessToken, workerAccount.customerId);
+      await customers.clearWishlistItems(shopperAccount.accessToken, shopperAccount.customerId);
     }
   });
 
   test('C2 - Remove an item from the wishlist', { tag: ['@destructive', '@nightly'] }, async ({
     request,
-    workerAccount,
+    shopperAccount,
   }) => {
     const customers = clients.customers(request);
 
-    await customers.clearWishlistItems(workerAccount.accessToken, workerAccount.customerId);
+    await customers.clearWishlistItems(shopperAccount.accessToken, shopperAccount.customerId);
 
     try {
       const list = await customers.getOrCreateWishlist(
-        workerAccount.accessToken,
-        workerAccount.customerId,
+        shopperAccount.accessToken,
+        shopperAccount.customerId,
       );
       const listId = list.id ?? '';
       const item = await customers.addWishlistItem(
-        workerAccount.accessToken,
-        workerAccount.customerId,
+        shopperAccount.accessToken,
+        shopperAccount.customerId,
         listId,
         PRODUCTS.hoopEarring.variantId,
       );
@@ -90,36 +90,36 @@ test.describe('C. Wishlist', { tag: '@wishlist' }, () => {
       }
 
       const removal = await customers.removeWishlistItem(
-        workerAccount.accessToken,
-        workerAccount.customerId,
+        shopperAccount.accessToken,
+        shopperAccount.customerId,
         listId,
         item.id,
       );
       expect(removal.status()).toBe(204);
 
       const after = await customers.getWishlist(
-        workerAccount.accessToken,
-        workerAccount.customerId,
+        shopperAccount.accessToken,
+        shopperAccount.customerId,
         listId,
       );
       expect(after.customerProductListItems ?? []).toEqual([]);
     } finally {
-      await customers.clearWishlistItems(workerAccount.accessToken, workerAccount.customerId);
+      await customers.clearWishlistItems(shopperAccount.accessToken, shopperAccount.customerId);
     }
   });
 
   test('C3 - Copy a wishlist item to cart', { tag: ['@destructive', '@nightly'] }, async ({
     request,
-    workerAccount,
+    shopperAccount,
   }) => {
     const customers = clients.customers(request);
     const baskets = clients.baskets(request);
     const session = {
-      accessToken: workerAccount.accessToken,
-      customerId: workerAccount.customerId,
+      accessToken: shopperAccount.accessToken,
+      customerId: shopperAccount.customerId,
     };
 
-    await customers.clearWishlistItems(workerAccount.accessToken, workerAccount.customerId);
+    await customers.clearWishlistItems(shopperAccount.accessToken, shopperAccount.customerId);
 
     let basketId: string | undefined;
     try {
@@ -130,12 +130,12 @@ test.describe('C. Wishlist', { tag: '@wishlist' }, () => {
       });
 
       const list = await customers.getOrCreateWishlist(
-        workerAccount.accessToken,
-        workerAccount.customerId,
+        shopperAccount.accessToken,
+        shopperAccount.customerId,
       );
       await customers.addWishlistItem(
-        workerAccount.accessToken,
-        workerAccount.customerId,
+        shopperAccount.accessToken,
+        shopperAccount.customerId,
         list.id ?? '',
         PRODUCTS.hoopEarring.variantId,
       );
@@ -159,8 +159,8 @@ test.describe('C. Wishlist', { tag: '@wishlist' }, () => {
 
       await test.step('The wishlist row is left untouched — this is a copy, not a move', async () => {
         const wishlist = await customers.getWishlist(
-          workerAccount.accessToken,
-          workerAccount.customerId,
+          shopperAccount.accessToken,
+          shopperAccount.customerId,
           list.id ?? '',
         );
         const rows = wishlist.customerProductListItems ?? [];
@@ -169,7 +169,7 @@ test.describe('C. Wishlist', { tag: '@wishlist' }, () => {
       });
     } finally {
       try {
-        await customers.clearWishlistItems(workerAccount.accessToken, workerAccount.customerId);
+        await customers.clearWishlistItems(shopperAccount.accessToken, shopperAccount.customerId);
       } finally {
         if (basketId) {
           await baskets.clearItems(session.accessToken, basketId);

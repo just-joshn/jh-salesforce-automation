@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { ADDRESS_FACTS, EMAIL_DOMAINS, PAYMENT_FACTS, PRODUCT_FACTS, STORE_FACTS } from '../../support/test-data';
+import {
+  ADDRESS_FACTS,
+  EMAIL_DOMAINS,
+  PAYMENT_FACTS,
+  PRODUCT_FACTS,
+  STORE_FACTS,
+} from '../../support/test-data';
 
 export const PRODUCTS = {
   hoopEarring: {

@@ -25,7 +25,7 @@ In scope:
 
 - `.github/workflows/*` — CI pipelines and their permissions
 - Anything that could leak the values in `.env` / repository secrets
-- Supply-chain issues in `package.json` / `pnpm-lock.yaml` or pinned GitHub Actions
+- Supply-chain issues in `package.json`, `bun.lock`, or pinned GitHub Actions
 
 Out of scope:
 

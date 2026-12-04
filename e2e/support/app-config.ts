@@ -1,6 +1,9 @@
 import type { Page } from '@playwright/test';
-import { appConfigSchema, mobifyDataSchema } from '../../api/support/schemas/storefront-config';
-import type { StorefrontAppConfig } from '../../support/storefront-config';
+import {
+  appConfigSchema,
+  mobifyDataSchema,
+  type StorefrontAppConfig,
+} from '../../api/support/schemas/storefront-config';
 
 export async function readAppConfig(page: Page): Promise<StorefrontAppConfig> {
   const config = await page.locator('script#mobify-data').textContent();

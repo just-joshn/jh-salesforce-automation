@@ -30,9 +30,4 @@ const pickupStoreSchema = loose({
   distance: z.number().optional(),
 });
 export const storeSearchResponseSchema = loose({ data: z.array(pickupStoreSchema) });
-export const productSchema = loose({
-  id: z.string().min(1),
-  currency: z.string().optional(),
-  name: z.string().optional(),
-});
 export const categorySchema = loose({ id: z.string().min(1), name: z.string().min(1) });

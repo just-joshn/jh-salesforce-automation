@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { loose } from './primitives';
+
 const supportedLocaleSchema = loose({
   id: z.string().min(1),
   preferredCurrency: z.string().min(1),
@@ -28,3 +29,5 @@ export const appConfigSchema = loose({
     }),
   ),
 });
+
+export type StorefrontAppConfig = z.infer<typeof appConfigSchema>;

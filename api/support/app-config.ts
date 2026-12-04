@@ -1,9 +1,10 @@
 import { expect, type APIRequestContext } from '@playwright/test';
-import type { StorefrontAppConfig } from '../../support/storefront-config';
 import { storefrontRequestUrl } from './env';
-import { appConfigSchema, mobifyDataSchema } from './schemas';
-
-export type { StorefrontAppConfig };
+import {
+  appConfigSchema,
+  mobifyDataSchema,
+  type StorefrontAppConfig,
+} from './schemas/storefront-config';
 
 export async function readAppConfig(request: APIRequestContext): Promise<StorefrontAppConfig> {
   const response = await request.get(storefrontRequestUrl());

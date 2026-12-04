@@ -19,9 +19,6 @@ const specFiles = (root) =>
     .map((entry) => entry.name)
     .sort();
 
-const formatList = (titles) =>
-  titles.length === 0 ? '  (none)' : titles.map((t) => `  - ${t}`).join('\n');
-
 export const missingTitles = (e2eTitles, apiTitles) => {
   const available = new Map();
   for (const title of apiTitles) available.set(title, (available.get(title) ?? 0) + 1);
@@ -39,18 +36,10 @@ export const checkTitleParity = (e2eRoot = 'e2e/tests', apiRoot = 'api/tests') =
   const e2eFiles = specFiles(e2eRoot);
   const apiFiles = specFiles(apiRoot);
 
-  const e2eSet = new Set(e2eFiles);
   const apiSet = new Set(apiFiles);
-  const allFiles = [...new Set([...e2eFiles, ...apiFiles])].sort();
 
-  for (const file of allFiles) {
-    const inE2e = e2eSet.has(file);
-    const inApi = apiSet.has(file);
-
-    if (!inE2e) {
-      continue;
-    }
-    if (!inApi) {
+  for (const file of e2eFiles) {
+    if (!apiSet.has(file)) {
       failed = true;
       console.error(`spec file "${file}": missing under api/tests`);
       continue;
@@ -68,10 +57,12 @@ export const checkTitleParity = (e2eRoot = 'e2e/tests', apiRoot = 'api/tests') =
     const missing = missingTitles(e2eMetadata.titles, apiMetadata.titles);
     if (missing.length > 0) {
       failed = true;
-      console.error(`spec file "${file}": missing API titles:\n${formatList(missing)}`);
+      console.error(
+        `spec file "${file}": missing API titles:\n${missing.map((title) => `  - ${title}`).join('\n')}`,
+      );
     }
   }
-  if (!failed) console.log(`title parity ok: ${allFiles.length} spec files`);
+  if (!failed) console.log(`title parity ok: ${apiFiles.length} spec files`);
   return !failed;
 };
 

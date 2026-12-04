@@ -64,8 +64,7 @@ jobs:
     name: Quality project ${{ matrix.project }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    # Pinned so the visual project's screenshots render identically on every run — font
-    # rendering and anti-aliasing drift across unpinned Linux images, not just OS families.
+    # Match the image used to generate the visual baselines.
     container:
       image: mcr.microsoft.com/playwright:v1.62.1-noble
       options: --ipc=host

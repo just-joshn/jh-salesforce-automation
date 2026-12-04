@@ -4,7 +4,7 @@
 // Version: 1.50.0
 // Source:  SalesforceCommerceCloud/commerce-sdk-isomorphic@main:apis/auth-oas-1.50.0/auth-oas-v1-public.yaml
 //
-// Regenerate with `pnpm gen:api:fetch && pnpm gen:api`.
+// Regenerate with `bun run gen:api:fetch && bun run gen:api`.
 
 export interface paths {
     "/organizations/{organizationId}/oauth2/login": {

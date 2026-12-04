@@ -4,7 +4,7 @@
 // Version: 1.4.0
 // Source:  SalesforceCommerceCloud/commerce-sdk-isomorphic@main:apis/shopper-configurations-oas-1.4.0/shopper-configurations-oas-v1-public.yaml
 //
-// Regenerate with `pnpm gen:api:fetch && pnpm gen:api`.
+// Regenerate with `bun run gen:api:fetch && bun run gen:api`.
 
 export interface paths {
     "/organizations/{organizationId}/configurations": {

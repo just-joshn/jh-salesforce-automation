@@ -9,10 +9,16 @@ const SPEC_DIR = join(ROOT, 'api', 'specs');
 const OUT_DIR = join(ROOT, 'api', 'generated');
 
 async function readManifest() {
+  const path = join(SPEC_DIR, 'MANIFEST.json');
   try {
-    return JSON.parse(await readFile(join(SPEC_DIR, 'MANIFEST.json'), 'utf8'));
-  } catch {
-    throw new Error('api/specs/MANIFEST.json is missing. Run `bun run gen:api:fetch` first');
+    return JSON.parse(await readFile(path, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      throw new Error('api/specs/MANIFEST.json is missing. Run `bun run gen:api:fetch` first', {
+        cause: error,
+      });
+    }
+    throw error;
   }
 }
 

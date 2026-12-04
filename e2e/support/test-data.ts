@@ -1,22 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { RegistrationDetails } from '../../api/support/customers.client';
-import {
-  ADDRESS_FACTS,
-  EMAIL_DOMAINS,
-  PAYMENT_FACTS,
-  PRODUCT_FACTS,
-  STORE_FACTS,
-} from '../../support/test-data';
+import { ADDRESS_FACTS, EMAIL_DOMAINS, PAYMENT_FACTS, STORE_FACTS } from '../../support/test-data';
 
-export const PRODUCTS = {
-  hoopEarring: { ...PRODUCT_FACTS.hoopEarring, unitPrice: '$30.00' },
-  silkTie: { ...PRODUCT_FACTS.silkTie },
-} as const;
+export { PRODUCT_FACTS as PRODUCTS } from '../../support/test-data';
 
-export const ACCEPTED_EMAIL_DOMAIN = EMAIL_DOMAINS.accepted;
-export const REJECTED_EMAIL_DOMAIN = EMAIL_DOMAINS.rejected;
-
-export const VALID_PASSWORD = process.env.E2E_TEST_PASSWORD ?? 'CujAutomation!2026';
+const validPassword = process.env.E2E_TEST_PASSWORD ?? 'CujAutomation!2026';
 
 export interface AddressInput {
   firstName: string;
@@ -64,11 +52,11 @@ export const STORES = {
 } as const;
 
 export function uniqueEmail(prefix: string): string {
-  return `cuj-${prefix}-${randomUUID()}@${ACCEPTED_EMAIL_DOMAIN}`;
+  return `cuj-${prefix}-${randomUUID()}@${EMAIL_DOMAINS.accepted}`;
 }
 
 export function rejectedEmail(prefix: string): string {
-  return `cuj-${prefix}-${randomUUID()}@${REJECTED_EMAIL_DOMAIN}`;
+  return `cuj-${prefix}-${randomUUID()}@${EMAIL_DOMAINS.rejected}`;
 }
 
 export function shopperAccount(prefix: string): RegistrationDetails {
@@ -76,6 +64,6 @@ export function shopperAccount(prefix: string): RegistrationDetails {
     firstName: 'Cuj',
     lastName: 'Automation',
     email: uniqueEmail(prefix),
-    password: VALID_PASSWORD,
+    password: validPassword,
   };
 }

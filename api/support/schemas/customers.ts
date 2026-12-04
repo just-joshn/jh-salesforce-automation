@@ -30,9 +30,6 @@ export const customerProductListSchema = loose({
 export const customerProductListsResponseSchema = loose({
   data: z.array(customerProductListSchema).optional(),
 });
-export const customerAddressesResponseSchema = loose({
-  data: z.array(customerAddressSchema).optional(),
-});
 export const customerOrdersResponseSchema = loose({
   data: z.array(loose({ orderNo: z.string().min(1) })),
 });

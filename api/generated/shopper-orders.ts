@@ -4,7 +4,7 @@
 // Version: 1.20.1
 // Source:  SalesforceCommerceCloud/commerce-sdk-isomorphic@main:apis/shopper-orders-oas-1.20.1/shopper-orders-oas-v1-public.yaml
 //
-// Regenerate with `pnpm gen:api:fetch && pnpm gen:api`.
+// Regenerate with `bun run gen:api:fetch && bun run gen:api`.
 
 export interface paths {
     "/organizations/{organizationId}/orders": {

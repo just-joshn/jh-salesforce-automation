@@ -5,10 +5,9 @@ import { CustomerBasketsClient } from './customer-baskets.client';
 import type { PickupStore } from './store-types';
 import { OrdersClient } from './orders.client';
 import type { Order } from './scapi-types';
-import { StoresClient } from './stores.client';
-import { STORE_LOCATOR_ZIP, type AddressInput, type CreditCardInput } from './test-data';
+import type { AddressInput, CreditCardInput } from './test-data';
 
-export interface Session {
+interface Session {
   accessToken: string;
   customerId: string;
 }
@@ -33,7 +32,7 @@ export async function getOrCreateBasket(
   return { basketId: created.basketId };
 }
 
-export interface OrderPlacement {
+interface OrderPlacement {
   order: Order;
   instrumentId: string;
 }
@@ -105,26 +104,6 @@ async function completeAndPlace(
 
   const order = await new OrdersClient(request).placeOrder(session.accessToken, basketId);
   return { order, instrumentId };
-}
-
-export async function placeGuestOrder(
-  request: APIRequestContext,
-  session: Session,
-  email: string,
-  item: { productId: string; price: number },
-  address: AddressInput,
-  card: CreditCardInput,
-): Promise<OrderPlacement> {
-  const baskets = new BasketsClient(request);
-  const checkout = new CheckoutClient(request);
-  const { basketId } = await getOrCreateBasket(request, session);
-  await baskets.addItem(session.accessToken, basketId, item.productId, item.price);
-  await checkout.setCustomerEmail(session.accessToken, basketId, email);
-  return completeAndPlace(request, session, basketId, {
-    shippingAddress: address,
-    billingAddress: address,
-    card,
-  });
 }
 
 export async function placeSignedInOrder(
@@ -233,16 +212,4 @@ export async function placeMultiShipOrder(
   );
   const order = await new OrdersClient(request).placeOrder(session.accessToken, basketId);
   return { order, instrumentId };
-}
-
-export async function nearestStore(
-  request: APIRequestContext,
-  accessToken: string,
-): Promise<PickupStore> {
-  const stores = await new StoresClient(request).searchByPostalCode(accessToken, STORE_LOCATOR_ZIP);
-  const first = stores[0];
-  if (!first) {
-    throw new Error('store-search returned no stores');
-  }
-  return first;
 }

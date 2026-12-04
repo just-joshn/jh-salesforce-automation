@@ -5,7 +5,7 @@ import { SlasClient } from './auth.client';
 import { BasketsClient } from './baskets.client';
 import { CheckoutClient } from './checkout.client';
 import { CustomerBasketsClient } from './customer-baskets.client';
-import { CustomersClient } from './customers.client';
+import { CustomersClient, type RegistrationDetails } from './customers.client';
 import { OrdersClient } from './orders.client';
 import { ProductsClient } from './products.client';
 import { SearchClient } from './search.client';
@@ -14,16 +14,12 @@ import { uniqueEmail, VALID_PASSWORD } from './test-data';
 import { parseJson } from './response';
 import { customerRegistrationSchema } from './schemas';
 
-export interface ShopperAccount {
-  firstName: string;
-  lastName: string;
-  email: string;
-  password: string;
+interface ShopperAccount extends RegistrationDetails {
   customerId: string;
   accessToken: string;
 }
 
-export interface GuestSession {
+interface GuestSession {
   accessToken: string;
   usid: string;
   customerId: string;
@@ -83,7 +79,6 @@ export const clients = {
   customers: (request: APIRequestContext) => new CustomersClient(request),
   baskets: (request: APIRequestContext) => new BasketsClient(request),
   checkout: (request: APIRequestContext) => new CheckoutClient(request),
-  customerBaskets: (request: APIRequestContext) => new CustomerBasketsClient(request),
   orders: (request: APIRequestContext) => new OrdersClient(request),
   search: (request: APIRequestContext) => new SearchClient(request),
   stores: (request: APIRequestContext) => new StoresClient(request),

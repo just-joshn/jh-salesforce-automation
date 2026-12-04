@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { buildPath, headerSearchBox, openPath } from '../support/site';
+import { buildPath, headerSearchBox, openMain } from '../support/site';
 
 type WindowWithXssFlag = Window & { __xssTriggered?: boolean };
 
@@ -48,7 +48,7 @@ test.describe('Storefront security boundaries', { tag: ['@nightly', '@security']
     const requestUrls: string[] = [];
     page.on('request', (request) => requestUrls.push(request.url()));
 
-    await openPath(page);
+    await openMain(page);
     const document = await page.content();
 
     expect(document).not.toContain('PWA_KIT_SLAS_CLIENT_SECRET');
@@ -64,7 +64,7 @@ test.describe('Storefront security boundaries', { tag: ['@nightly', '@security']
       };
     });
 
-    await openPath(page);
+    await openMain(page);
     for (const payload of xssPayloads) {
       await assertSearchDoesNotExecuteXss(page, payload);
     }

@@ -1,7 +1,14 @@
-import { resolveTarget, storefrontUrl } from '../support/targets.ts';
+import {
+  isCanaryTarget,
+  resolveCanaryTarget,
+  resolveTarget,
+  storefrontUrl,
+} from '../support/targets.ts';
 import { STORE_FACTS } from '../support/test-data.ts';
 
-const target = resolveTarget();
+const selectedTarget = resolveTarget();
+const canary = isCanaryTarget(selectedTarget);
+const target = canary ? resolveCanaryTarget(selectedTarget) : selectedTarget;
 const fail = (message) => {
   console.error(`Target preflight failed: ${message}`);
   process.exitCode = 1;
@@ -46,6 +53,13 @@ if (!supportedLocales.some((locale) => locale.id === target.locale)) {
 }
 if (!supportedLocales.some((locale) => locale.preferredCurrency === target.currency)) {
   fail(`currency ${target.currency} is not advertised for ${target.siteId}`);
+}
+
+if (canary) {
+  console.log(
+    `Target ready: ${target.name} ${target.baseURL} (${target.locale}, ${target.currency})`,
+  );
+  process.exit(0);
 }
 
 const tokenResponse = await fetch(slasUrl('oauth2/token'), {

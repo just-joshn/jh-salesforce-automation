@@ -1,50 +1,53 @@
-import { expect, type Locator, type Page } from '@playwright/test';
-import { dismissConsent, openPath } from '../site';
+import type { Locator, Page } from '@playwright/test';
+import { openPath } from '../site';
 
 export interface ProductRef {
   id: string;
-  color?: string;
+  color: string;
 }
 
 export class ProductPage {
-  constructor(private readonly page: Page) {}
+  readonly addedToCart: Locator;
+  readonly pickup: Locator;
+  readonly storePicker: Locator;
+
+  constructor(private readonly page: Page) {
+    this.addedToCart = page.getByRole('dialog', { name: 'Added to Cart' });
+    this.pickup = page.getByRole('radio', { name: /^(free pickup in|pick up in store)$/i });
+    this.storePicker = page.getByRole('dialog').filter({
+      has: page.getByRole('heading', { name: 'Find a Store', exact: true }),
+    });
+  }
 
   async goto(product: ProductRef): Promise<void> {
     await openPath(this.page, `/product/${product.id}`);
   }
 
-  async selectFirstColorOption(): Promise<void> {
-    const colorGroup = this.page.getByRole('radiogroup').first();
-    await expect(colorGroup).toBeVisible();
-    await colorGroup.getByRole('radio').first().check({ force: true });
+  color(name: string): Locator {
+    return this.page
+      .getByRole('radiogroup', { name: /^colou?r$/i })
+      .getByRole('radio', { name, exact: true });
   }
 
-  async openStorePicker(): Promise<Locator> {
-    await this.page.getByRole('button', { name: 'Select Store' }).click();
-    const dialog = this.page
-      .getByRole('dialog')
-      .filter({ has: this.page.getByRole('heading', { name: 'Find a Store' }) });
-    await expect(dialog).toBeVisible();
-    return dialog;
+  async selectColor(name: string): Promise<void> {
+    await this.color(name).click();
   }
 
   async choosePickUpInStore(): Promise<void> {
-    const radio = this.page.getByRole('radio', { name: 'Pick Up in Store' });
-    await expect(radio).toBeEnabled();
-    await radio.check({ force: true });
-    await expect(radio).toBeChecked();
+    await this.page.getByText(/^(free pickup in|pick up in store)$/i).click();
   }
 
-  async expectPickupStoreSelected(storeName: string): Promise<void> {
-    await expect(this.page.getByRole('button', { name: storeName })).toBeVisible();
+  async selectPickupStore(storeId: string): Promise<void> {
+    const storeRadio = this.page.locator(`[aria-describedby="store-info-${storeId}"]`);
+    await this.storePicker.locator('label').filter({ has: storeRadio }).click();
   }
 
   async addToCart(): Promise<void> {
-    await dismissConsent(this.page, 1000);
-    const addToCartButton = this.page.getByRole('button', { name: 'Add to Cart' });
-    await expect(addToCartButton).toBeEnabled({ timeout: 15_000 });
-    await addToCartButton.click();
-    await expect(this.page.getByRole('dialog', { name: 'Added to Cart' })).toBeVisible({
+    await this.page.getByRole('button', { name: 'Add to Cart', exact: true }).click();
+  }
+
+  async proceedToCheckout(): Promise<void> {
+    await this.addedToCart.getByRole('link', { name: 'Proceed to Checkout' }).click({
       timeout: 25_000,
     });
   }

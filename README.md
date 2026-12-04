@@ -6,7 +6,7 @@ The default target is the official seeded E2E deployment:
 
 <https://scaffold-pwa-extra-features-e2e.mobify-storefront.com/>
 
-The public demo remains an explicit read-only canary:
+The `canary` project uses the public demo for read-only checks:
 
 <https://pwa-kit.mobify-storefront.com>
 
@@ -19,9 +19,11 @@ Target profiles keep endpoint and URL-shape decisions out of individual tests:
 | `staging` | <https://scaffold-pwa-extra-features-e2e.mobify-storefront.com/> | root            | `en-GB` | `GBP`    |
 | `canary`  | <https://pwa-kit.mobify-storefront.com>                          | `/global/en-US` | `en-US` | `USD`    |
 
-`staging` is selected by default. The canary is selected explicitly with
-`E2E_TARGET=canary`. The profile's private SLAS secret remains server-side in
-the storefront proxy; no saved shopper account or repository secret is needed.
+`staging` is selected by default for the journey and quality projects. The `canary` project
+always uses the public demo by default. `E2E_TARGET=canary` runs only that project. A staging
+URL override pointing at the public demo also limits the run to `canary`. The profile's private
+SLAS secret remains server-side in the storefront proxy. You do not need a saved shopper account
+or a repository secret.
 
 ### Environment variables
 
@@ -80,13 +82,13 @@ bun run test:e2e
 bun run test:api
 bun run test:cross-browser
 bun run test:quality
-E2E_TARGET=canary bun run test:canary
+bun run test:canary
 ```
 
-`@smoke` is read-only and is used for fast validation. `@destructive` marks account, basket,
-wishlist, payment, and order mutations. `@nightly` marks full or expensive coverage. `@live` is
-reserved for the non-destructive public canary. `@boundary` describes an expected service or
-configuration boundary and is not a scheduling tier.
+`@smoke` marks the read-only tests for fast validation. `@destructive` marks account, basket,
+wishlist, payment, and order mutations and requests for account emails. `@nightly` marks full or
+expensive coverage. `@live` is reserved for the public canary. `@boundary` describes an expected
+service or configuration boundary and is not a scheduling tier.
 
 The dedicated quality commands are:
 
@@ -99,15 +101,18 @@ bun run test:security
 ```
 
 Accessibility checks are strict WCAG 2A/2AA axe checks and attach rule, impact, and node evidence.
-Visual snapshots cover deterministic staging states on Desktop Chromium and phone/tablet/desktop
-cart breakpoints. Snapshots are generated from the pinned Linux Playwright environment and are
-never updated automatically in CI. Performance checks attach navigation, LCP, CLS, and transfer
-metrics against the approved staging budgets. Security checks cover deployed headers, credential
+Visual snapshots cover staging on Desktop Chromium and the phone, tablet, and desktop cart
+breakpoints. `bun run test:visual` and `bun run test:visual:update` require Docker and use the
+same pinned Linux AMD64 Playwright image as CI. Visual tests skip outside Linux if you run
+Playwright directly. Review screenshot diffs before updating the snapshots. CI never updates
+them automatically. The nightly job runs each performance case three
+times, one at a time. Each sample checks the approved staging budgets and attaches navigation, LCP,
+CLS, and transfer metrics. Security checks cover deployed headers, credential
 leakage, and harmless reflected-input behavior without probing unrelated hosts.
 
-Quality checks report live deployment defects rather than suppressing them. The current staging
-site has known accessibility findings; those findings remain visible until the deployment is
-corrected.
+Accessibility checks exclude the storefront defects listed in `e2e/quality/a11y.ts`. Any new
+violation fails the test and appears in its report. An intermittent color-contrast finding on
+**Add to Wishlist** remains visible.
 
 ## Browser projects
 
@@ -166,8 +171,10 @@ The E2E layer uses page objects, fixtures, stateless UI helpers, and small workf
 Tests say what the shopper does and assert the result. Selectors and page details stay in
 `e2e/support/`; browser-only component-responsibility coverage is deferred.
 
-Guest journeys use a fresh page and context for each test. Signed-in journeys use one synthetic
-account and authenticated context per worker, then create a fresh page for each test.
+Each browser test uses Playwright's own page and context. The `registeredShopper` fixture creates
+a synthetic shopper through the API when a test needs an existing account. `signedInTest` signs
+in with that shopper on the test's page. The password login and cart merge tests start with a
+guest page so they can exercise sign-in themselves.
 
 ### API tests
 
@@ -185,8 +192,8 @@ Normal Shopper API calls use the storefront proxy under `/mobify/proxy/api/...`.
 need the storefront's private client use `/mobify/slas/private/...`, matching the requests made by
 the storefront. No private SLAS secret is stored in this repository.
 
-Generated OpenAPI types give compile-time checks. Focused Zod schemas validate important runtime
-The contract check is separate from the Playwright journey tests:
+Generated OpenAPI types give compile-time checks. Zod schemas validate response contracts at
+runtime. Run the schema checks separately from the Playwright journey tests:
 
 ```bash
 bun run test:contracts
@@ -226,9 +233,9 @@ Chromium smoke. Nightly runs the full paired suites in two shards, alternate bro
 smoke, and all dedicated quality projects. The public canary runs separately on its own schedule
 and uses only `E2E_TARGET=canary`.
 
-CI produces HTML, JUnit, GitHub annotations, and (for nightly shards) merged blob reports. HTML/JUnit
-reports are retained for 14 days; blobs for 1 day; traces, screenshots, videos, and visual diffs
-for 7 days. Reports never contain access tokens or private secrets.
+CI produces HTML, JUnit, GitHub annotations, and merged blob reports for nightly shards. CI keeps
+HTML and JUnit reports for 14 days, blobs for one day, and failure artifacts for seven days.
+Traces can include temporary shopper credentials and request headers. Keep them within the project.
 
 ## API specification files
 
@@ -248,10 +255,11 @@ edit files in `api/generated/` by hand.
 ## Test data and live-site limits
 
 The paired journeys use stable seeded products, stores, addresses, and a test card. Account,
-basket, wishlist, checkout, and order journeys use unique worker-isolated data and cleanup where
-the service allows it. Quality projects are read-only and do not create shopper accounts, baskets,
-or orders. The JavaScript-disabled canary prevents the public storefront's normal guest bootstrap
-from creating application-side guest state.
+basket, wishlist, checkout, and order journeys use unique test-scoped data. API fixtures remove
+open baskets for the synthetic accounts they create. The shopper API cannot remove registered
+customers or placed orders. Quality projects are read-only. The canary disables JavaScript and
+blocks methods other than GET and HEAD. Its preflight checks the public document without
+requesting a guest token.
 
 Results can change when the selected catalogue, configuration, services, or network changes. The
 suite intentionally records some live limitations:

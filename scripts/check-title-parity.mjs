@@ -1,9 +1,9 @@
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const titleRe = /(?:^|\n)\s*test(?:\.(?:only|skip|fixme|fail|slow))?\(\s*(['"])(.*?)\1/g;
+const titleRe =
+  /(?:^|\n)\s*(?:test|signedInTest)(?:\.(?:only|skip|fixme|fail|slow))?\(\s*(['"])(.*?)\1/g;
 export const metadataIn = (file) => {
   if (!fs.existsSync(file)) return null;
   const text = fs.readFileSync(file, 'utf8');

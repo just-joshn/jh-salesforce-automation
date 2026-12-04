@@ -1,10 +1,11 @@
 import { defineConfig, devices, type ReporterDescription } from '@playwright/test';
 import dotenv from 'dotenv';
-import { resolveTarget } from './support/targets';
+import { isCanaryTarget, resolveCanaryTarget, resolveTarget } from './support/targets';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const target = resolveTarget();
+const canaryTarget = resolveCanaryTarget(target);
 const isCi = Boolean(process.env.CI);
 const useBlobReporter = process.env.PLAYWRIGHT_REPORTER === 'blob';
 
@@ -24,9 +25,9 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
 
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? '50%' : undefined,
+  forbidOnly: isCi,
+  retries: isCi ? 2 : 0,
+  workers: isCi ? '50%' : undefined,
 
   reporter: reporters,
   outputDir: 'test-results',
@@ -39,6 +40,8 @@ export default defineConfig({
   },
 
   timeout: 60_000,
+  globalTimeout: isCi ? 40 * 60_000 : undefined,
+  reportSlowTests: { max: 5, threshold: 30_000 },
   expect: {
     timeout: 10_000,
     toHaveScreenshot: {
@@ -81,6 +84,7 @@ export default defineConfig({
       name: 'performance',
       testDir: './e2e/quality',
       testMatch: '**/*.performance.spec.ts',
+      workers: 1,
       use: { ...devices['Desktop Chrome'] },
     },
     {
@@ -93,7 +97,12 @@ export default defineConfig({
       name: 'canary',
       testDir: './e2e/quality',
       testMatch: '**/*.canary.spec.ts',
-      use: { ...devices['Desktop Chrome'], javaScriptEnabled: false },
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: canaryTarget.baseURL,
+        locale: canaryTarget.locale,
+        javaScriptEnabled: false,
+      },
     },
     {
       name: 'e2e-firefox',
@@ -123,5 +132,5 @@ export default defineConfig({
       name: 'api',
       testDir: './api/tests',
     },
-  ],
+  ].filter((project) => !isCanaryTarget(target) || project.name === 'canary'),
 });

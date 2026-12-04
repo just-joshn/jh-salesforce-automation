@@ -1,43 +1,44 @@
-import { expect, test } from '../support/fixtures';
-import { ProductPage } from '../support/pages/product.page';
-import { expectCartItemCount, gotoCart } from '../support/ui/cart';
+import { expect, signedInTest as test } from '../support/fixtures';
 import { openPath } from '../support/site';
 import { PRODUCTS } from '../support/test-data';
 
 const colorLabel = new RegExp(`Colou?r: ${PRODUCTS.hoopEarring.color}`);
 
 test.describe('C. Wishlist', () => {
-  test('C3 - Copy a wishlist item to cart', { tag: ['@destructive', '@nightly'] }, async ({ signedInPage: page }) => {
-    const productPage = new ProductPage(page);
-    await openPath(page, '/account/wishlist');
-    await gotoCart(page);
-    const removeButton = page.getByRole('button', { name: 'Remove' }).first();
-    const emptyCart = page.getByText('Your cart is empty.');
-    await expect(removeButton.or(emptyCart).first()).toBeVisible();
-    while (await removeButton.isVisible()) {
-      await removeButton.click();
-      const confirmButton = page.getByRole('button', { name: /^Yes, remove/i });
-      await expect(confirmButton.or(emptyCart).first()).toBeVisible({ timeout: 3000 });
-      if (!(await emptyCart.isVisible())) {
-        await confirmButton.click();
-        await expect(confirmButton).toBeHidden();
-      }
-    }
-    await productPage.goto(PRODUCTS.hoopEarring);
-    await productPage.addToWishlist();
-    await expect(page.getByText('1 item added to wishlist')).toBeVisible();
-    await openPath(page, '/account/wishlist');
-    const basketResponse = page.waitForResponse((res) => res.url().includes('/baskets/') && res.url().includes('/items') && res.request().method() === 'POST', { timeout: 25_000 });
-    await page.getByRole('button', { name: /^Add .+ to cart$/i }).first().click();
-    expect((await basketResponse).status()).toBe(200);
-    await expectCartItemCount(page, 1);
-    await openPath(page, '/account/wishlist');
-    await expect(page.getByText(PRODUCTS.hoopEarring.name).first()).toBeVisible();
-    await expect(page.getByRole('spinbutton', { name: 'Quantity' })).toHaveValue('1');
-    await gotoCart(page);
-    await expect(page.getByRole('heading', { name: /^Cart \(\d+ items?\)$/ })).toBeVisible();
-    await expect(page.getByText(PRODUCTS.hoopEarring.name).first()).toBeVisible();
-    await expect(page.getByText(colorLabel)).toBeVisible();
-    await expect(page.getByRole('spinbutton', { name: 'Quantity' })).toHaveValue('1');
+  test('C3 - Copy a wishlist item to cart', { tag: ['@destructive', '@nightly'] }, async ({
+    page,
+    productPage,
+  }) => {
+    const productName = PRODUCTS.hoopEarring.name;
+    const main = page.getByRole('main');
+    const product = main.getByText(productName, { exact: true });
+    const quantity = main.getByRole('spinbutton', { name: 'Quantity' });
+    const cartItemCount = (count: number) =>
+      page.getByRole('button', { name: `My cart, number of items: ${count}`, exact: true });
+
+    await test.step('Save the earring to a new shopper’s wishlist', async () => {
+      await productPage.goto(PRODUCTS.hoopEarring);
+      await expect(cartItemCount(0)).toBeVisible();
+      await productPage.addToWishlist();
+      await expect(page.getByText('1 item added to wishlist')).toBeVisible();
+    });
+
+    await test.step('Copying the earring to the cart leaves the wishlist item in place', async () => {
+      await openPath(page, '/account/wishlist');
+      await expect(product).toBeVisible();
+      await main.getByRole('button', { name: /^Add .+ to cart$/i }).click();
+      await expect(cartItemCount(1)).toBeVisible({ timeout: 20_000 });
+      await openPath(page, '/account/wishlist');
+      await expect(product).toBeVisible();
+      await expect(quantity).toHaveValue('1');
+    });
+
+    await test.step('The cart contains the same product and quantity', async () => {
+      await openPath(page, '/cart');
+      await expect(main.getByRole('heading', { name: 'Cart (1 item)' })).toBeVisible();
+      await expect(product).toBeVisible();
+      await expect(main.getByText(colorLabel)).toBeVisible();
+      await expect(quantity).toHaveValue('1');
+    });
   });
 });

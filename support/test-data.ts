@@ -9,13 +9,46 @@ export const EMAIL_DOMAINS = {
 } as const;
 
 export const ADDRESS_FACTS = {
-  primary: { firstName: 'Test', lastName: 'Shopper', phone: '4155550142', address: '1 Market Street', city: 'San Francisco', stateCode: 'CA', stateName: 'California', zip: '94105' },
-  secondary: { firstName: 'Second', lastName: 'Address', phone: '6175550111', address: '2 Atlantic Avenue', city: 'Boston', stateCode: 'MA', stateName: 'Massachusetts', zip: '02108' },
-  pickupBilling: { firstName: 'Test', lastName: 'Pickup', phone: '4155550142', address: '151 3rd St', city: 'San Francisco', stateCode: 'CA', stateName: 'California', zip: '94103' },
+  primary: {
+    firstName: 'Test',
+    lastName: 'Shopper',
+    phone: '4155550142',
+    address: '1 Market Street',
+    city: 'San Francisco',
+    stateCode: 'CA',
+    stateName: 'California',
+    zip: '94105',
+  },
+  secondary: {
+    firstName: 'Second',
+    lastName: 'Address',
+    phone: '6175550111',
+    address: '2 Atlantic Avenue',
+    city: 'Boston',
+    stateCode: 'MA',
+    stateName: 'Massachusetts',
+    zip: '02108',
+  },
+  pickupBilling: {
+    firstName: 'Test',
+    lastName: 'Pickup',
+    phone: '4155550142',
+    address: '151 3rd St',
+    city: 'San Francisco',
+    stateCode: 'CA',
+    stateName: 'California',
+    zip: '94103',
+  },
 } as const;
 
 export const PAYMENT_FACTS = {
-  visa: { number: '4111111111111111', name: 'Test Shopper', expirationMonth: 12, expirationYear: 2030, cvv: '123' },
+  visa: {
+    number: '4111111111111111',
+    name: 'Test Shopper',
+    expirationMonth: 12,
+    expirationYear: 2030,
+    cvv: '123',
+  },
 } as const;
 
 export const STORE_FACTS = {

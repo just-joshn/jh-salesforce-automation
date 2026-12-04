@@ -1,10 +1,11 @@
 import { expect, type TestInfo } from '@playwright/test';
 import type AxeBuilder from '@axe-core/playwright';
 
-const KNOWN_A11Y_DEFECTS: Record<string, (html: string) => boolean> = {
+const KNOWN_A11Y_DEFECTS: Record<string, (html: string, pathname: string) => boolean> = {
   'aria-allowed-attr': (html) => html.startsWith('<form id="popover-trigger-'),
-  'color-contrast': (html) =>
-    html.includes('>Continue Shopping<') || html.includes('>Add to Cart<'),
+  'color-contrast': (html, pathname) =>
+    (pathname.endsWith('/cart') && html.includes('>Continue Shopping<')) ||
+    (/\/product\/[^/]+$/.test(pathname) && html.includes('>Add to Cart<')),
 };
 
 export async function assertNoA11yViolations(
@@ -12,12 +13,13 @@ export async function assertNoA11yViolations(
   testInfo: TestInfo,
 ): Promise<void> {
   const results = await makeAxeBuilder().analyze();
+  const pathname = new URL(results.url).pathname;
   let excludedCount = 0;
   const violations = results.violations
     .map((violation) => {
       const isKnownDefect = KNOWN_A11Y_DEFECTS[violation.id];
       const nodes = violation.nodes.filter((node) => {
-        const known = isKnownDefect?.(node.html) ?? false;
+        const known = isKnownDefect?.(node.html, pathname) ?? false;
         if (known) excludedCount += 1;
         return !known;
       });

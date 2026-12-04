@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { dismissConsent, headerSearchBox, openPath } from '../support/site';
+import { expect, test } from '../support/fixtures';
+import { headerSearchBox, openPath } from '../support/site';
 
 test.describe('A. Discovery & Browse', { tag: '@discovery' }, () => {
   test('A1 - Search for a product by keyword', { tag: ['@critical', '@smoke'] }, async ({
@@ -8,36 +8,28 @@ test.describe('A. Discovery & Browse', { tag: '@discovery' }, () => {
     await openPath(page, '');
     const searchBox = headerSearchBox(page);
 
-    await test.step('A matching query returns Einstein-backed suggestions the shopper can see and pick', async () => {
-      const suggestions = page.waitForResponse(
-        (res) =>
-          res.url().includes('search-suggestions') &&
-          res.url().includes('includeEinsteinSuggestedPhrases=true'),
-      );
+    await test.step('A matching query shows a category suggestion', async () => {
       await searchBox.fill('tie');
-      expect((await suggestions).status()).toBe(200);
-
+      await expect(page.getByRole('button', { name: 'Ties', exact: true })).toBeVisible();
     });
 
     await test.step('Submitting the query lands on a results page with a count heading', async () => {
-      const productSearch = page.waitForResponse(
-        (res) => res.url().includes('product-search') && res.request().method() === 'GET',
-      );
       await searchBox.press('Enter');
-      expect((await productSearch).status()).toBe(200);
-      await expect(page).toHaveURL(/\/search\?q=tie/);
-      await dismissConsent(page);
+      await expect(page).toHaveURL(
+        (url) => url.pathname.endsWith('/search') && url.searchParams.get('q') === 'tie',
+      );
       await expect(
-        page.getByRole('heading', { level: 1 }).filter({ hasText: /\(\d+\)/ }),
+        page.getByRole('heading', { level: 1 }).filter({ hasText: /\([1-9][\d,]*\)/ }),
       ).toBeVisible();
     });
 
     await test.step('A query with no matches degrades gracefully instead of breaking', async () => {
       await searchBox.fill('zzzz-cuj-no-match-xyz');
       await searchBox.press('Enter');
-      const zeroCount = page.getByRole('heading', { level: 1 }).filter({ hasText: '(0)' });
-      const noResultsCopy = page.getByText(/couldn.t find|no results/i);
-      await expect(zeroCount.or(noResultsCopy).first()).toBeVisible();
+      await expect(page).toHaveURL((url) => url.searchParams.get('q') === 'zzzz-cuj-no-match-xyz');
+      await expect(
+        page.getByRole('heading', { level: 1 }).filter({ hasText: '(0)' }),
+      ).toBeVisible();
     });
   });
 });

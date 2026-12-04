@@ -10,7 +10,3 @@ export async function fillAddressForm(page: Page, address: AddressInput): Promis
   await page.getByRole('combobox', { name: 'State' }).selectOption(address.state);
   await page.getByRole('textbox', { name: 'Zip Code' }).fill(address.zip);
 }
-
-export async function isAddressFormBlank(page: Page): Promise<boolean> {
-  return page.getByRole('textbox', { name: 'First Name' }).isVisible();
-}

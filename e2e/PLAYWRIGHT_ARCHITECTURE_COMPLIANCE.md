@@ -10,15 +10,16 @@ iframes, real-time collaboration, and whole-stack smoke flows.
 API coverage is intentionally a directional superset of browser declarations. Component-
 responsibility E2E behavior is deferred until component source is available.
 
-## Historical implementation context
+## Framework rules
 
-The following reusable-code observations are historical repository context, not an additional
-test-layer authority.
-
-Worked derivations:
-1. `CartPage` had six interactions but only `c` and `d` consuming specs, so it was removed and its reused operations became `ui/cart.ts` helpers.
-2. `OrderHistoryPage` has seven interactions and consumers `b` (fixture), `e` (direct `new OrderHistoryPage(page)` in E4), and `h` (fixture), so it remains.
-3. `isAddressFormBlank` is reached through checkout flows in `b`, `e`, and `h`; E2 executes its BOPIS billing branch, while b/h reach the guarded callsite without billing input.
+| Playwright skill reference | Application in this repository |
+|---|---|
+| `core/fixtures-hooks.md`: “Avoid shared state” | `e2e/support/fixtures.ts` keeps Playwright's test-scoped `page` and `context`. Browser and API fixtures create a distinct shopper for each test that needs one. |
+| `core/page-object-model.md`: “Expose elements for custom assertions in tests” | Page objects expose locators and implement interactions. Journey specs assert shopper-visible outcomes. |
+| `core/assertions-waiting.md`: “Check specific conditions” | Search and locale tests use web-first assertions. Integration boundaries wait for the specific response and start the wait before the triggering action. |
+| `core/locators.md`: “CSS/XPath (last resort)” | The store picker uses the radio's stable `aria-describedby` association because the deployed radio has no accessible name. The test asserts the selected store and pickup state. |
+| `testing-patterns/visual-regression.md`: “Standardize on Linux via Docker” | The visual project uses Linux snapshots and the pinned Playwright image. |
+| `core/test-suite-structure.md`: “Keep tests independent” | Journey declarations remain separate. Component coverage requires the storefront source, which this repository does not contain. |
 
 ## Per-declaration audit
 
@@ -101,8 +102,8 @@ is available; no E2E coverage is implied by that deferral.
 | Declaration | Evidence | Verdict |
 |---|---|---|
 | `LoginPage`, `RegisterPage`, `ProductPage`, `CheckoutPage`, `OrderHistoryPage` | Existing browser-page abstractions used by retained E2E flows | PAGE OBJECT |
-| `fixtures/lifecycle.ts` | Worker accounts, authenticated contexts, pages, teardown via `use()`/`finally` | FIXTURE |
-| `fixtures/page-objects.ts` | Chains lifecycle fixture and constructs only surviving page objects | FIXTURE |
+| `e2e/support/fixtures.ts` | Test-scoped shopper setup, sign-in, and page objects | FIXTURE |
+| `api/support/fixtures.ts` | Isolated request context, shopper setup, and open-basket teardown | FIXTURE |
 | `ui/*` helpers | Explicit `Page`/`Locator` parameters; no classes or mutable module state | HELPER |
 | `api/support/*` clients | Request clients and workflows; no browser UI or lifecycle-owned browser state | API CLIENT / HELPER |
 | `quality/*` fixtures and helpers | Axe, metrics, snapshots, headers, and canary assertions isolated from journeys | QUALITY HARNESS |

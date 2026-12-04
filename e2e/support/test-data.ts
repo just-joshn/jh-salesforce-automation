@@ -1,16 +1,10 @@
-import { test } from '@playwright/test';
-import { ADDRESS_FACTS, EMAIL_DOMAINS, PAYMENT_FACTS, PRODUCT_FACTS, STORE_FACTS } from '../../support/test-data';
+import { randomUUID } from 'node:crypto';
+import type { RegistrationDetails } from '../../api/support/customers.client';
+import { ADDRESS_FACTS, EMAIL_DOMAINS, PAYMENT_FACTS, STORE_FACTS } from '../../support/test-data';
 
-export const PRODUCTS = {
-  hoopEarring: { ...PRODUCT_FACTS.hoopEarring, unitPrice: '$30.00' },
-  silkTie: { ...PRODUCT_FACTS.silkTie },
-} as const;
+export { PRODUCT_FACTS as PRODUCTS } from '../../support/test-data';
 
-export const ACCEPTED_EMAIL_DOMAIN = EMAIL_DOMAINS.accepted;
-export const REJECTED_EMAIL_DOMAIN = EMAIL_DOMAINS.rejected;
-
-export const VALID_PASSWORD = process.env.E2E_TEST_PASSWORD ?? 'CujAutomation!2026';
-export const ALTERNATE_PASSWORD = process.env.E2E_TEST_PASSWORD_ALTERNATE ?? 'CujAutomation!2027';
+const validPassword = process.env.E2E_TEST_PASSWORD ?? 'CujAutomation!2026';
 
 export interface AddressInput {
   firstName: string;
@@ -54,20 +48,22 @@ export const TEST_VISA: CreditCardInput = {
 export const STORE_LOCATOR_ZIP = STORE_FACTS.locatorPostalCode;
 
 export const STORES = {
-  nearest: { name: STORE_FACTS.nearest, index: 0 },
-  inRange: { name: STORE_FACTS.inRange, index: 1 },
-  outOfRange: { name: STORE_FACTS.outOfRange, index: 2 },
+  nearest: { id: '00001', name: STORE_FACTS.nearest },
 } as const;
 
-function uniqueStamp(): string {
-  const { workerIndex } = test.info();
-  return `${workerIndex}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-}
-
 export function uniqueEmail(prefix: string): string {
-  return `cuj-${prefix}-${uniqueStamp()}@${ACCEPTED_EMAIL_DOMAIN}`;
+  return `cuj-${prefix}-${randomUUID()}@${EMAIL_DOMAINS.accepted}`;
 }
 
 export function rejectedEmail(prefix: string): string {
-  return `cuj-${prefix}-${uniqueStamp()}@${REJECTED_EMAIL_DOMAIN}`;
+  return `cuj-${prefix}-${randomUUID()}@${EMAIL_DOMAINS.rejected}`;
+}
+
+export function shopperAccount(prefix: string): RegistrationDetails {
+  return {
+    firstName: 'Cuj',
+    lastName: 'Automation',
+    email: uniqueEmail(prefix),
+    password: validPassword,
+  };
 }

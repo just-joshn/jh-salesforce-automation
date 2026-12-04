@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { openPath } from '../site';
 
 export class LoginPage {
@@ -8,14 +8,18 @@ export class LoginPage {
   readonly signIn: Locator;
   readonly continueButton: Locator;
   readonly forgotPassword: Locator;
+  readonly alert: Locator;
+  readonly codeInputs: Locator;
 
   constructor(private readonly page: Page) {
     this.email = page.getByRole('textbox', { name: 'Email', exact: true });
     this.passwordTab = page.getByRole('button', { name: 'Password', exact: true });
-    this.password = page.getByRole('textbox', { name: 'Password', exact: true });
+    this.password = page.getByLabel('Password', { exact: true });
     this.signIn = page.getByRole('button', { name: 'Sign In', exact: true });
     this.continueButton = page.getByRole('button', { name: 'Continue', exact: true });
     this.forgotPassword = page.getByRole('button', { name: 'Forgot password?' });
+    this.alert = page.getByRole('alert');
+    this.codeInputs = page.getByRole('dialog').getByRole('textbox');
   }
 
   async goto(): Promise<void> {
@@ -34,13 +38,15 @@ export class LoginPage {
     await this.signIn.click();
   }
 
-  async expectInvalidCredentialsError(): Promise<void> {
-    await expect(this.page.getByRole('alert')).toContainText(/something went wrong/i);
-  }
-
   async requestPasswordlessCode(email: string): Promise<void> {
     await this.openWithEmail(email);
     await this.continueButton.click();
+  }
+
+  async enterOneTimeCode(code: string): Promise<void> {
+    for (const [index, digit] of Array.from(code).entries()) {
+      await this.codeInputs.nth(index).fill(digit);
+    }
   }
 
   async clickSocialLogin(idp: 'Google' | 'Apple'): Promise<void> {

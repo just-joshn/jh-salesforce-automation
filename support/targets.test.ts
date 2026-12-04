@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { resolveTarget, storefrontPath, storefrontUrl } from './targets.ts';
+import {
+  isCanaryTarget,
+  resolveCanaryTarget,
+  resolveTarget,
+  storefrontPath,
+  storefrontUrl,
+} from './targets.ts';
 
 void describe('target profiles', () => {
   void it('defaults to the staging profile', () => {
@@ -36,6 +42,17 @@ void describe('target profiles', () => {
     assert.equal(target.locale, 'en-US');
     assert.equal(target.currency, 'USD');
     assert.equal(storefrontPath(target, '/cart'), '/global/en-US/cart');
+  });
+
+  void it('keeps the public host read-only even when set as a staging URL override', () => {
+    const staging = resolveTarget({});
+    const canary = resolveCanaryTarget(staging);
+    const override = resolveTarget({ E2E_BASE_URL: canary.baseURL });
+
+    assert.equal(isCanaryTarget(staging), false);
+    assert.equal(isCanaryTarget(canary), true);
+    assert.equal(isCanaryTarget(override), true);
+    assert.equal(storefrontPath(resolveCanaryTarget(override)), '/global/en-US');
   });
 
   void it('allows explicit safe overrides without changing the selected profile name', () => {

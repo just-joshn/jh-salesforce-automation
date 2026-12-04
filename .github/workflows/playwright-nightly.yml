@@ -64,10 +64,10 @@ jobs:
     name: Quality project ${{ matrix.project }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    # Pinned so the visual project's screenshots render identically on every run — font
-    # rendering and anti-aliasing drift across unpinned Linux images, not just OS families.
+    # Match the image used to generate the visual baselines.
     container:
       image: mcr.microsoft.com/playwright:v1.62.1-noble
+      options: --ipc=host
     strategy:
       fail-fast: false
       matrix:
@@ -90,7 +90,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.0.2
       - run: bun install --frozen-lockfile
       - run: bun run check:target
-      - run: bunx playwright test --project=${{ matrix.project }}
+      - run: bunx playwright test --project=${{ matrix.project }} --repeat-each=${{ matrix.project == 'performance' && 3 || 1 }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:

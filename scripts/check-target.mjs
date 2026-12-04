@@ -1,10 +1,17 @@
-import { resolveTarget, storefrontUrl } from '../support/targets.ts';
+import {
+  isCanaryTarget,
+  resolveCanaryTarget,
+  resolveTarget,
+  storefrontUrl,
+} from '../support/targets.ts';
 import { STORE_FACTS } from '../support/test-data.ts';
 
-const target = resolveTarget();
+const selectedTarget = resolveTarget();
+const canary = isCanaryTarget(selectedTarget);
+const target = canary ? resolveCanaryTarget(selectedTarget) : selectedTarget;
 const fail = (message) => {
   console.error(`Target preflight failed: ${message}`);
-  process.exitCode = 1;
+  process.exit(1);
 };
 
 const organizationPath = (resourcePath) =>
@@ -20,13 +27,11 @@ const basic = Buffer.from(
 const root = await fetch(storefrontUrl(target));
 if (!root.ok) {
   fail(`root document returned HTTP ${root.status}`);
-  process.exit();
 }
 const html = await root.text();
 const match = html.match(/<script\b[^>]*\bid=(['"])mobify-data\1[^>]*>([\s\S]*?)<\/script>/i);
 if (!match) {
   fail('root document has no mobify-data script');
-  process.exit();
 }
 
 const app = JSON.parse(match[2]).__CONFIG__?.app;
@@ -48,6 +53,13 @@ if (!supportedLocales.some((locale) => locale.preferredCurrency === target.curre
   fail(`currency ${target.currency} is not advertised for ${target.siteId}`);
 }
 
+if (canary) {
+  console.log(
+    `Target ready: ${target.name} ${target.baseURL} (${target.locale}, ${target.currency})`,
+  );
+  process.exit(0);
+}
+
 const tokenResponse = await fetch(slasUrl('oauth2/token'), {
   method: 'POST',
   headers: {
@@ -62,12 +74,10 @@ const tokenResponse = await fetch(slasUrl('oauth2/token'), {
 });
 if (!tokenResponse.ok) {
   fail(`private SLAS token proxy returned HTTP ${tokenResponse.status}`);
-  process.exit();
 }
 const token = (await tokenResponse.json()).access_token;
 if (typeof token !== 'string' || token.length === 0) {
   fail('private SLAS token response had no access_token');
-  process.exit();
 }
 
 const storeSearch = new URL(apiUrl('store/shopper-stores/v1', 'store-search'));
@@ -85,12 +95,10 @@ const storesResponse = await fetch(storeSearch, {
 });
 if (!storesResponse.ok) {
   fail(`store-search returned HTTP ${storesResponse.status}`);
-  process.exit();
 }
 const stores = await storesResponse.json();
 if (!Array.isArray(stores.data) || stores.data.length === 0) {
   fail('store-search returned no seeded stores');
-  process.exit();
 }
 
 console.log(

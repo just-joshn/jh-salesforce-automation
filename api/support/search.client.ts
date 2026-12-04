@@ -14,30 +14,13 @@ interface ProductSearchOptions {
   locale?: string;
 }
 
-const setOptionalParam = (
-  query: URLSearchParams,
-  name: string,
-  value: string | undefined,
-): void => {
-  if (value) {
-    query.set(name, value);
-  }
-};
-
-const appendRefinements = (
-  query: URLSearchParams,
-  refinements: readonly string[] | undefined,
-): void => {
-  for (const refinement of refinements ?? []) {
-    query.append('refine', refinement);
-  }
-};
-
 const productSearchQuery = (options: ProductSearchOptions): URLSearchParams => {
   const query = new URLSearchParams(withLocale({ limit: String(options.limit ?? 24) }));
-  setOptionalParam(query, 'q', options.q);
-  setOptionalParam(query, 'locale', options.locale);
-  appendRefinements(query, options.refinements);
+  if (options.q) query.set('q', options.q);
+  if (options.locale) query.set('locale', options.locale);
+  for (const refinement of options.refinements ?? []) {
+    query.append('refine', refinement);
+  }
   return query;
 };
 

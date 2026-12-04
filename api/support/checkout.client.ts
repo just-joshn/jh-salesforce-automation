@@ -8,9 +8,17 @@ import { parseJson } from './response';
 import { basketSchema, shipmentSchema, shippingMethodsSchema } from './schemas/baskets';
 
 const V2 = 'checkout/shopper-baskets/v2';
-const V1 = 'checkout/shopper-baskets/v1';
 type AddressBody = Record<string, string>;
-const addressBody = (address: AddressInput): AddressBody => ({ firstName: address.firstName, lastName: address.lastName, phone: `(${address.phone.slice(0, 3)}) ${address.phone.slice(3, 6)}-${address.phone.slice(6)}`, countryCode: 'US', address1: address.address, city: address.city, stateCode: address.stateCode, postalCode: address.zip });
+const addressBody = (address: AddressInput): AddressBody => ({
+  firstName: address.firstName,
+  lastName: address.lastName,
+  phone: `(${address.phone.slice(0, 3)}) ${address.phone.slice(3, 6)}-${address.phone.slice(6)}`,
+  countryCode: 'US',
+  address1: address.address,
+  city: address.city,
+  stateCode: address.stateCode,
+  postalCode: address.zip,
+});
 export class CheckoutClient extends ScapiClient {
   async setCustomerEmail(
     accessToken: string,
@@ -69,7 +77,6 @@ export class CheckoutClient extends ScapiClient {
     return response;
   }
 
-
   async setPickupShipment(
     accessToken: string,
     basketId: string,
@@ -105,7 +112,6 @@ export class CheckoutClient extends ScapiClient {
     return response;
   }
 
-
   async createShipment(
     accessToken: string,
     basketId: string,
@@ -136,7 +142,6 @@ export class CheckoutClient extends ScapiClient {
     expect(response.status(), 'move item to shipment').toBe(200);
     return response;
   }
-
 
   async setCreditCardPayment(
     accessToken: string,

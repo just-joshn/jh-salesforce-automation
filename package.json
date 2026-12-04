@@ -1,6 +1,6 @@
 {
   "name": "jh-salesforce-automation",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Playwright E2E + API tests for the Salesforce PWA Kit Retail React App storefront",
   "private": true,
   "engines": {
@@ -14,12 +14,12 @@
     "test:smoke": "playwright test --grep @smoke",
     "test:cross-browser": "playwright test --project=e2e-firefox --project=e2e-webkit --project=mobile-chrome --project=mobile-safari",
     "test:a11y": "playwright test --project=a11y",
-    "test:visual": "playwright test --project=visual",
-    "test:visual:update": "docker run --rm -v $(pwd):/work -w /work mcr.microsoft.com/playwright:v1.62.1-noble npx playwright test --project=visual --update-snapshots",
+    "test:visual": "docker run --rm --platform linux/amd64 --ipc=host --env E2E_TARGET --env E2E_BASE_URL --env E2E_PATH_STYLE --env E2E_SITE_ALIAS --env E2E_LOCALE --env E2E_CURRENCY -v \"$PWD:/work\" -w /work mcr.microsoft.com/playwright:v1.62.1-noble node node_modules/playwright/cli.js test --project=visual",
+    "test:visual:update": "bun run test:visual --update-snapshots",
     "test:performance": "playwright test --project=performance",
     "test:security": "playwright test --project=security",
     "test:quality": "playwright test --project=a11y --project=visual --project=performance --project=security",
-    "test:canary": "playwright test --project=canary --grep @live",
+    "test:canary": "E2E_TARGET=canary playwright test --project=canary --grep @live",
     "test:headed": "playwright test --project=e2e --headed",
     "test:ui": "playwright test --ui",
     "report": "playwright show-report",

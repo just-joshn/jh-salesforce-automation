@@ -98,7 +98,7 @@ test.describe('B. Account Lifecycle', { tag: '@account' }, () => {
 
   test(
     'B3 - Passwordless (email one-time code) login',
-    { tag: ['@boundary', '@nightly'] },
+    { tag: ['@boundary', '@destructive', '@nightly'] },
     async ({ request, guestSession }, testInfo) => {
       const config = await readAppConfig(request);
       expect(config.login.passwordless.enabled).toBe(true);
@@ -155,12 +155,12 @@ test.describe('B. Account Lifecycle', { tag: '@account' }, () => {
 
   test(
     'B5 - Reset a forgotten password (email callback)',
-    { tag: ['@boundary', '@nightly'] },
-    async ({ request, workerAccount }, testInfo) => {
+    { tag: ['@boundary', '@destructive', '@nightly'] },
+    async ({ request, shopperAccount }, testInfo) => {
       const config = await readAppConfig(request);
       expect(config.login.resetPassword.mode).toBe('email');
 
-      const resetResponse = await clients.slas(request).requestPasswordReset(workerAccount.email);
+      const resetResponse = await clients.slas(request).requestPasswordReset(shopperAccount.email);
       const resetStatus = resetResponse.status();
       const resetBody = await resetResponse.text();
       if (env.E2E_TARGET === 'staging') {
@@ -183,7 +183,7 @@ test.describe('B. Account Lifecycle', { tag: '@account' }, () => {
 
   test('B6 - Self-service password change (signed-in)', {
     tag: ['@destructive', '@nightly'],
-  }, async ({ request, workerAccount }) => {
+  }, async ({ request, shopperAccount }) => {
     const customers = clients.customers(request);
     const slas = clients.slas(request);
 
@@ -191,9 +191,9 @@ test.describe('B. Account Lifecycle', { tag: '@account' }, () => {
     try {
       await test.step('Change the password and confirm 204', async () => {
         const response = await customers.changePassword(
-          workerAccount.accessToken,
-          workerAccount.customerId,
-          workerAccount.password,
+          shopperAccount.accessToken,
+          shopperAccount.customerId,
+          shopperAccount.password,
           ALTERNATE_PASSWORD,
         );
         expect(response.status()).toBe(204);
@@ -203,7 +203,7 @@ test.describe('B. Account Lifecycle', { tag: '@account' }, () => {
       await test.step('The new credential actually signs in — the rotation is real', async () => {
         let login: Awaited<ReturnType<typeof slas.loginWithPassword>> | undefined;
         await expect(async () => {
-          login = await slas.loginWithPassword(workerAccount.email, ALTERNATE_PASSWORD);
+          login = await slas.loginWithPassword(shopperAccount.email, ALTERNATE_PASSWORD);
           expect(login.status).not.toBe(409);
         }).toPass({ timeout: 10_000 });
         expect(login).toMatchObject({ status: 303 });
@@ -212,10 +212,10 @@ test.describe('B. Account Lifecycle', { tag: '@account' }, () => {
       if (passwordChanged) {
         await test.step('Revert the password, proving the flow is repeatable', async () => {
           const response = await customers.changePassword(
-            workerAccount.accessToken,
-            workerAccount.customerId,
+            shopperAccount.accessToken,
+            shopperAccount.customerId,
             ALTERNATE_PASSWORD,
-            workerAccount.password,
+            shopperAccount.password,
           );
           expect(response.status()).toBe(204);
         });
@@ -225,32 +225,32 @@ test.describe('B. Account Lifecycle', { tag: '@account' }, () => {
 
   test('B7 - Edit profile details (phone number)', { tag: ['@destructive', '@nightly'] }, async ({
     request,
-    workerAccount,
+    shopperAccount,
   }) => {
     const customers = clients.customers(request);
     const originalPhone =
-      (await customers.getCustomer(workerAccount.accessToken, workerAccount.customerId))
+      (await customers.getCustomer(shopperAccount.accessToken, shopperAccount.customerId))
         .phoneHome ?? '';
 
     try {
       const updated = await customers.updatePhone(
-        workerAccount.accessToken,
-        workerAccount.customerId,
+        shopperAccount.accessToken,
+        shopperAccount.customerId,
         '4155550142',
       );
       expect(updated.phoneHome).toBe('4155550142');
 
       await test.step('The value persists on re-read, not just in the write echo', async () => {
         const reread = await customers.getCustomer(
-          workerAccount.accessToken,
-          workerAccount.customerId,
+          shopperAccount.accessToken,
+          shopperAccount.customerId,
         );
         expect(reread.phoneHome).toBe('4155550142');
       });
     } finally {
       await customers.updatePhone(
-        workerAccount.accessToken,
-        workerAccount.customerId,
+        shopperAccount.accessToken,
+        shopperAccount.customerId,
         originalPhone,
       );
     }
@@ -258,20 +258,20 @@ test.describe('B. Account Lifecycle', { tag: '@account' }, () => {
 
   test('B8 - Manage saved addresses (add, default, remove)', {
     tag: ['@destructive', '@nightly'],
-  }, async ({ request, workerAccount }) => {
+  }, async ({ request, shopperAccount }) => {
     const customers = clients.customers(request);
 
-    await customers.clearAddresses(workerAccount.accessToken, workerAccount.customerId);
+    await customers.clearAddresses(shopperAccount.accessToken, shopperAccount.customerId);
     expect(
-      await customers.listAddresses(workerAccount.accessToken, workerAccount.customerId),
+      await customers.listAddresses(shopperAccount.accessToken, shopperAccount.customerId),
     ).toEqual([]);
 
     let createdAddressId: string | undefined;
     try {
       await test.step('Adding with the default flag creates the default address', async () => {
         const created = await customers.addAddress(
-          workerAccount.accessToken,
-          workerAccount.customerId,
+          shopperAccount.accessToken,
+          shopperAccount.customerId,
           {
             addressId: 'api-home',
             firstName: PRIMARY_ADDRESS.firstName,
@@ -296,13 +296,13 @@ test.describe('B. Account Lifecycle', { tag: '@account' }, () => {
         const addressId = createdAddressId;
         await test.step('Removing it returns 204 and empties the book', async () => {
           const removal = await customers.removeAddress(
-            workerAccount.accessToken,
-            workerAccount.customerId,
+            shopperAccount.accessToken,
+            shopperAccount.customerId,
             addressId,
           );
           expect(removal.status()).toBe(204);
           expect(
-            await customers.listAddresses(workerAccount.accessToken, workerAccount.customerId),
+            await customers.listAddresses(shopperAccount.accessToken, shopperAccount.customerId),
           ).toEqual([]);
         });
       }
@@ -311,11 +311,11 @@ test.describe('B. Account Lifecycle', { tag: '@account' }, () => {
 
   test('B9 - View order history and order detail', { tag: ['@destructive', '@nightly'] }, async ({
     request,
-    workerAccount,
+    shopperAccount,
   }) => {
     const session = {
-      accessToken: workerAccount.accessToken,
-      customerId: workerAccount.customerId,
+      accessToken: shopperAccount.accessToken,
+      customerId: shopperAccount.customerId,
     };
     const { order } = await placeSignedInOrder(
       request,
@@ -331,13 +331,13 @@ test.describe('B. Account Lifecycle', { tag: '@account' }, () => {
 
     const orders = await clients
       .customers(request)
-      .listOrders(workerAccount.accessToken, workerAccount.customerId);
+      .listOrders(shopperAccount.accessToken, shopperAccount.customerId);
     expect((orders.data ?? []).map((entry) => entry.orderNo)).toContain(order.orderNo);
 
     await test.step('The detail read carries payment and the unshipped state', async () => {
       const detail = await clients
         .orders(request)
-        .getOrder(workerAccount.accessToken, order.orderNo ?? '');
+        .getOrder(shopperAccount.accessToken, order.orderNo ?? '');
       expect(detail.orderNo).toBe(order.orderNo);
       expect(
         detail.paymentInstruments?.some(

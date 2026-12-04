@@ -1,15 +1,10 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../support/fixtures';
+import { expect, signedInTest, test } from '../support/fixtures';
 import { readAppConfig } from '../support/app-config';
 import { resolveTarget } from '../../support/targets';
-import { expectSignedIn, openPath } from '../support/site';
+import { accountMenuButton, buildPath, openPath } from '../support/site';
 import { placeSignedInOrder } from '../support/workflows';
-import {
-  ALTERNATE_PASSWORD,
-  uniqueEmail,
-  rejectedEmail,
-  VALID_PASSWORD,
-} from '../support/test-data';
+import { rejectedEmail, shopperAccount, uniqueEmail } from '../support/test-data';
 
 const target = resolveTarget();
 
@@ -22,73 +17,57 @@ function customersEndpointResponse(page: Page, email: string) {
   });
 }
 
-async function openAccountCardEditor(page: Page, cardHeading: string): Promise<void> {
-  const heading = page.getByRole('heading', { name: cardHeading, exact: true });
-  await heading.locator('..').getByRole('button', { name: 'Edit' }).click();
-}
-
 test.describe('B. Account Lifecycle', () => {
   test('B1 - Register a new account', { tag: ['@critical', '@destructive', '@nightly'] }, async ({
     page,
     registerPage,
   }) => {
     const badEmail = rejectedEmail('reg-invalid');
+    const shopper = shopperAccount('reg-valid');
     await test.step('An email the platform rejects keeps the shopper on the form with an inline error', async () => {
-      const response = customersEndpointResponse(page, badEmail);
-      await registerPage.register({
-        firstName: 'Cuj',
-        lastName: 'Discovery',
-        email: badEmail,
-        password: VALID_PASSWORD,
-      });
-      expect((await response).status()).toBe(400);
-      await registerPage.expectRejected();
+      const [response] = await Promise.all([
+        customersEndpointResponse(page, badEmail),
+        registerPage.register({ ...shopper, email: badEmail }),
+      ]);
+      expect(response.status()).toBe(400);
+      await expect(registerPage.alert).toBeVisible();
+      await expect(registerPage.firstName).toBeVisible();
     });
 
-    const goodEmail = uniqueEmail('reg-valid');
     await test.step('A deliverable-looking email succeeds and lands on an authenticated /account', async () => {
-      const response = customersEndpointResponse(page, goodEmail);
-      await registerPage.submit({
-        firstName: 'Cuj',
-        lastName: 'Discovery',
-        email: goodEmail,
-        password: VALID_PASSWORD,
-      });
-      expect((await response).status()).toBe(200);
-      await registerPage.expectAccountCreated();
+      const [response] = await Promise.all([
+        customersEndpointResponse(page, shopper.email),
+        registerPage.submit(shopper),
+      ]);
+      expect(response.status()).toBe(200);
+      await expect(page).toHaveURL(buildPath('/account'));
+      await expect(page.getByRole('heading', { name: 'My Account', level: 1 })).toBeVisible();
+      await expect(accountMenuButton(page)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Log Out' })).toBeVisible();
     });
   });
 
   test('B2 - Sign in with password (valid and invalid)', {
     tag: ['@critical', '@destructive', '@nightly'],
-  }, async ({ page, registerPage, loginPage }) => {
-    const email = uniqueEmail('login');
-    await registerPage.register({
-      firstName: 'Cuj',
-      lastName: 'Login',
-      email,
-      password: VALID_PASSWORD,
-    });
-    await expectSignedIn(page);
-    await openPath(page, '/account');
-    await page.getByRole('button', { name: 'Log Out' }).click();
+  }, async ({ page, registeredShopper, loginPage }) => {
+    const { email, password } = registeredShopper;
 
     await test.step('Wrong credentials show an inline alert and do not redirect', async () => {
       await loginPage.loginWithPassword(email, 'DefinitelyWrongPassword!1');
-      await loginPage.expectInvalidCredentialsError();
+      await expect(loginPage.alert).toContainText(/something went wrong/i);
       await expect(page).toHaveURL(/\/login/);
     });
 
     await test.step('Correct credentials redirect to /account', async () => {
-      await loginPage.loginWithPassword(email, VALID_PASSWORD);
-      await expect(page).toHaveURL(/\/account$/);
-      await expectSignedIn(page);
+      await loginPage.loginWithPassword(email, password);
+      await expect(page).toHaveURL(buildPath('/account'));
+      await expect(accountMenuButton(page)).toBeVisible({ timeout: 20_000 });
     });
   });
 
   test(
     'B3 - Passwordless (email one-time code) login',
-    { tag: ['@boundary', '@nightly'] },
+    { tag: ['@boundary', '@destructive', '@nightly'] },
     async ({ page, loginPage }, testInfo) => {
       await openPath(page, '');
       const config = await readAppConfig(page);
@@ -99,19 +78,21 @@ test.describe('B. Account Lifecycle', () => {
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByText(/confirm it.s you/i)).toBeVisible();
 
-      const codeBoxes = dialog.getByRole('textbox');
-      await expect(codeBoxes.first()).toBeVisible();
-      const codeLength = await codeBoxes.count();
-      expect(codeLength, 'passwordless code input count').toBeGreaterThan(0);
+      const firstDigit = loginPage.codeInputs.first();
+      await expect(firstDigit).toBeEditable();
+      const codeLength = await loginPage.codeInputs.count();
+      const invalidCode = '1234567890'.repeat(Math.ceil(codeLength / 10)).slice(0, codeLength);
 
-      const tokenResponse = page.waitForResponse((res) =>
-        res.url().includes('oauth2/passwordless/token'),
-      );
-      for (let i = 0; i < codeLength; i += 1) {
-        await codeBoxes.nth(i).fill(String((i + 1) % 10));
-      }
-      expect((await tokenResponse).status()).toBe(401);
-      await expect(codeBoxes.first()).toBeEditable();
+      const [tokenResponse] = await Promise.all([
+        page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname.endsWith('/oauth2/passwordless/token') &&
+            response.request().method() === 'POST',
+        ),
+        loginPage.enterOneTimeCode(invalidCode),
+      ]);
+      expect(tokenResponse.status()).toBe(401);
+      await expect(firstDigit).toBeEditable();
 
       testInfo.annotations.push({
         type: 'boundary',
@@ -132,11 +113,15 @@ test.describe('B. Account Lifecycle', () => {
       expect(config.login.social.idps).toEqual(expect.arrayContaining(['google', 'apple']));
 
       for (const idp of ['Google', 'Apple'] as const) {
-        const authorizeResponse = page.waitForResponse((res) =>
-          res.url().includes('oauth2/authorize'),
-        );
-        await loginPage.clickSocialLogin(idp);
-        expect((await authorizeResponse).status()).toBe(403);
+        await test.step(`${idp} login reaches the storefront proxy`, async () => {
+          const [authorizeResponse] = await Promise.all([
+            page.waitForResponse((response) =>
+              new URL(response.url()).pathname.endsWith('/oauth2/authorize'),
+            ),
+            loginPage.clickSocialLogin(idp),
+          ]);
+          expect(authorizeResponse.status()).toBe(403);
+        });
       }
 
       testInfo.annotations.push({
@@ -150,8 +135,8 @@ test.describe('B. Account Lifecycle', () => {
 
   test(
     'B5 - Reset a forgotten password (email callback)',
-    { tag: ['@boundary', '@nightly'] },
-    async ({ page, loginPage, workerAccount }, testInfo) => {
+    { tag: ['@boundary', '@destructive', '@nightly'] },
+    async ({ page, loginPage, registeredShopper }, testInfo) => {
       await openPath(page, '');
       const config = await readAppConfig(page);
       expect(config.login.resetPassword.mode).toBe('email');
@@ -159,15 +144,18 @@ test.describe('B. Account Lifecycle', () => {
       await loginPage.goToForgotPassword(uniqueEmail('reset-entry'));
       await expect(page.getByRole('heading', { name: 'Reset Password' })).toBeVisible();
 
-      const resetResponse = page.waitForResponse(
-        (res) => res.request().method() === 'POST' && res.url().includes('oauth2/password/reset'),
-      );
       await page
         .getByRole('main')
         .getByRole('textbox', { name: 'Email', exact: true })
-        .fill(workerAccount.email);
-      await page.getByRole('button', { name: 'Reset Password' }).click();
-      const response = await resetResponse;
+        .fill(registeredShopper.email);
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          (res) =>
+            res.request().method() === 'POST' &&
+            new URL(res.url()).pathname.endsWith('/oauth2/password/reset'),
+        ),
+        page.getByRole('button', { name: 'Reset Password', exact: true }).click(),
+      ]);
       if (target.name === 'staging') {
         expect(response.status()).toBe(401);
         expect(await response.text()).toContain('no sender email defined');
@@ -187,19 +175,21 @@ test.describe('B. Account Lifecycle', () => {
     },
   );
 
-  test('B9 - View order history and order detail', { tag: ['@destructive', '@nightly'] }, async ({
-    signedInPage: page,
-    orderHistoryPage,
-  }) => {
-    const order = await placeSignedInOrder(page);
+  signedInTest(
+    'B9 - View order history and order detail',
+    { tag: ['@destructive', '@nightly'] },
+    async ({ page, productPage, checkoutPage, orderHistoryPage }) => {
+      const order = await placeSignedInOrder(productPage, checkoutPage);
+      await expect(checkoutPage.confirmation).toBeVisible();
 
-    const ordersResponse = await orderHistoryPage.goto();
-    expect(ordersResponse.status()).toBe(200);
+      const ordersResponse = await orderHistoryPage.goto();
+      expect(ordersResponse.status()).toBe(200);
 
-    await orderHistoryPage.expectOrderListed(order.orderNumber);
-    await orderHistoryPage.viewDetails();
-    await orderHistoryPage.expectDetailUrl(order.orderNumber);
-    await expect(page.getByText('Visa')).toBeVisible();
-    await orderHistoryPage.expectNotShipped();
-  });
+      await expect(orderHistoryPage.orderNumber(order.orderNumber)).toBeVisible();
+      await orderHistoryPage.viewDetails();
+      await expect(page).toHaveURL(buildPath(`/account/orders/${order.orderNumber}`));
+      await expect(page.getByText('Visa')).toBeVisible();
+      await expect(orderHistoryPage.tracking).toContainText(/not shipped/i, { timeout: 15_000 });
+    },
+  );
 });

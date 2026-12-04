@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { fillAddressForm, isAddressFormBlank } from '../ui/address-form';
+import { fillAddressForm } from '../ui/address-form';
 import type { AddressInput, CreditCardInput } from '../test-data';
 
 export interface PlacedOrder {
@@ -8,41 +8,43 @@ export interface PlacedOrder {
 }
 
 export class CheckoutPage {
-  constructor(private readonly page: Page) {}
+  readonly heading: Locator;
+  readonly guestCheckout: Locator;
+  readonly contactInfo: Locator;
+  readonly signOut: Locator;
+  readonly placementError: Locator;
+  readonly placeOrderButton: Locator;
+  readonly confirmation: Locator;
 
-  async expectLoaded(): Promise<void> {
-    await expect(this.page.getByRole('heading', { name: 'Checkout', level: 1 })).toBeVisible();
+  constructor(private readonly page: Page) {
+    this.heading = page.getByRole('heading', { name: 'Checkout', level: 1 });
+    this.guestCheckout = page.getByRole('button', { name: 'Checkout as Guest' });
+    this.contactInfo = page.getByRole('heading', { name: 'Contact Info' });
+    this.signOut = page.getByRole('button', { name: 'Sign Out' });
+    this.placementError = page.getByText(/unexpected error occurred during checkout/i);
+    this.placeOrderButton = page.getByTestId('sf-checkout-place-order-btn');
+    this.confirmation = page.getByRole('heading', { name: 'Thank you for your order!' });
   }
-
 
   async continueAsGuest(email: string): Promise<void> {
     await this.page.getByRole('textbox', { name: 'Email', exact: true }).fill(email);
-    await this.page.getByRole('button', { name: 'Checkout as Guest' }).click();
-  }
-
-  async expectSignedInContactInfo(): Promise<void> {
-    await expect(this.page.getByRole('heading', { name: 'Contact Info' })).toBeVisible();
-    await expect(this.page.getByRole('button', { name: 'Sign Out' })).toBeVisible();
-    await expect(this.page.getByRole('button', { name: 'Checkout as Guest' })).toHaveCount(0);
+    await this.guestCheckout.click();
   }
 
   async editContactInfo(): Promise<void> {
     await this.page.getByRole('button', { name: 'Edit Contact Info' }).click();
   }
 
-  async expectOrderPlacementError(): Promise<void> {
-    await expect(this.page.getByText(/unexpected error occurred during checkout/i)).toBeVisible();
-    await expect(this.page).toHaveURL(/\/checkout$/);
-  }
-
-
   async fillShippingAddress(address: AddressInput): Promise<void> {
     const addNewAddress = this.page.getByRole('button', { name: /add new address/i });
     const editShippingAddress = this.page.getByRole('button', { name: 'Edit Shipping Address' });
     const firstNameField = this.page.getByRole('textbox', { name: 'First Name' });
-    await expect(editShippingAddress.or(addNewAddress).or(firstNameField).first()).toBeVisible({
-      timeout: 15_000,
-    });
+    await editShippingAddress
+      .or(addNewAddress)
+      .or(firstNameField)
+      .filter({ visible: true })
+      .first()
+      .waitFor({ timeout: 15_000 });
     if (await editShippingAddress.isVisible()) {
       await editShippingAddress.click();
     }
@@ -74,62 +76,47 @@ export class CheckoutPage {
   async continueToPaymentIfPrompted(): Promise<void> {
     const continueToPayment = this.page.getByRole('button', { name: 'Continue to Payment' });
     const cardNumberField = this.page.getByRole('textbox', { name: 'Card Number' });
-    await expect(continueToPayment.or(cardNumberField).first()).toBeVisible({
-      timeout: 15_000,
-    });
+    await continueToPayment
+      .or(cardNumberField)
+      .filter({ visible: true })
+      .first()
+      .waitFor({ timeout: 15_000 });
     if (await continueToPayment.isVisible()) {
-      try {
-        await continueToPayment.click({ timeout: 5000 });
-      } catch (error) {
-        await expect(cardNumberField).toBeVisible({ timeout: 20_000 }).catch(() => {
-          throw error;
-        });
-      }
+      await continueToPayment.click();
     }
   }
 
-
   async fillPayment(card: CreditCardInput, billingAddress?: AddressInput): Promise<void> {
     const cardNumberField = this.page.getByRole('textbox', { name: 'Card Number' });
-    await expect(cardNumberField).toBeVisible({ timeout: 25_000 });
-    await cardNumberField.fill(card.number);
+    await cardNumberField.fill(card.number, { timeout: 25_000 });
     await this.page.getByRole('textbox', { name: 'Name on Card' }).fill(card.name);
     await this.page.getByRole('textbox', { name: 'Expiration Date' }).fill(card.expiration);
     await this.page.getByRole('textbox', { name: 'Security Code' }).fill(card.cvv);
 
-    if (billingAddress && (await isAddressFormBlank(this.page))) {
+    if (
+      billingAddress &&
+      (await this.page.getByRole('textbox', { name: 'First Name', exact: true }).isVisible())
+    ) {
       await fillAddressForm(this.page, billingAddress);
     }
     await this.page.getByRole('button', { name: 'Review Order' }).click();
   }
 
-
-
-  private get placeOrderButton(): Locator {
-    return this.page.getByTestId('sf-checkout-place-order-btn');
-  }
-
-  async attemptPlaceOrder(): Promise<void> {
-    await this.placeOrderButton.click();
-  }
-
-  async expectPlaceOrderAvailable(): Promise<void> {
-    await expect(this.placeOrderButton).toBeVisible();
-  }
-
   async placeOrder(): Promise<PlacedOrder> {
-    const placeOrderButton = this.placeOrderButton;
-    await expect(placeOrderButton).toBeEnabled();
-    const orderResponse = this.page.waitForResponse(
-      (res) => /\/orders(\?|$)/.test(res.url()) && res.request().method() === 'POST',
-    );
-    await placeOrderButton.click();
-    const response = await orderResponse;
-    await expect(this.page.getByRole('heading', { name: 'Thank you for your order!' })).toBeVisible(
-      { timeout: 20_000 },
-    );
-    const match = /\/confirmation\/([^/?]+)/.exec(this.page.url());
-    return { status: response.status(), orderNumber: match?.[1] ?? '' };
+    const [response] = await Promise.all([
+      this.page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname.endsWith('/orders') &&
+          response.request().method() === 'POST',
+      ),
+      this.placeOrderButton.click(),
+    ]);
+    await expect(this.page).toHaveURL(/\/checkout\/confirmation\/[^/?#]+(?:[?#]|$)/, {
+      timeout: 20_000,
+    });
+    const pathname = new URL(this.page.url()).pathname;
+    const orderNumber = pathname.slice(pathname.lastIndexOf('/') + 1);
+    return { status: response.status(), orderNumber };
   }
 
   async completeFromShippingStep(
@@ -142,13 +129,7 @@ export class CheckoutPage {
     return this.placeOrder();
   }
 
-  async expectOrderConfirmation(order: PlacedOrder, email?: string): Promise<void> {
-    await expect(this.page).toHaveURL(new RegExp(`/checkout/confirmation/${order.orderNumber}`));
-    await expect(
-      this.page.getByText(new RegExp(`Order Number: ${order.orderNumber}`)),
-    ).toBeVisible();
-    if (email) {
-      await expect(this.page.getByText(email)).toBeVisible();
-    }
+  orderNumber(orderNumber: string): Locator {
+    return this.page.getByText(`Order Number: ${orderNumber}`, { exact: true });
   }
 }

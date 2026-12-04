@@ -43,6 +43,16 @@ void describe('directional title containment', () => {
     }
   });
 
+  void it('extracts declarations that use the signed-in fixture', () => {
+    const file = path.join(os.tmpdir(), `title-parity-signed-in-${process.pid}.spec.ts`);
+    fs.writeFileSync(file, `signedInTest('one', () => {});`);
+    try {
+      assert.deepEqual(metadataIn(file).titles, ['one']);
+    } finally {
+      fs.unlinkSync(file);
+    }
+  });
+
   void it('reports an E2E title missing from API', () => {
     assert.deepEqual(missingTitles(['one', 'two'], ['one']), ['two']);
   });

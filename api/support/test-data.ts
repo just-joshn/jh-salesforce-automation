@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { ADDRESS_FACTS, EMAIL_DOMAINS, PAYMENT_FACTS, PRODUCT_FACTS, STORE_FACTS } from '../../support/test-data';
+import {
+  ADDRESS_FACTS,
+  EMAIL_DOMAINS,
+  PAYMENT_FACTS,
+  PRODUCT_FACTS,
+  STORE_FACTS,
+} from '../../support/test-data';
 
 export const PRODUCTS = {
   hoopEarring: {
@@ -12,9 +18,6 @@ export const PRODUCTS = {
     variantId: '682875090845M',
   },
 } as const;
-
-export const ACCEPTED_EMAIL_DOMAIN = EMAIL_DOMAINS.accepted;
-export const REJECTED_EMAIL_DOMAIN = EMAIL_DOMAINS.rejected;
 
 export const VALID_PASSWORD = process.env.API_TEST_PASSWORD ?? 'CujAutomationApi!2026';
 export const ALTERNATE_PASSWORD =
@@ -30,17 +33,9 @@ export interface AddressInput {
   zip: string;
 }
 
-export const PRIMARY_ADDRESS: AddressInput = {
-  ...ADDRESS_FACTS.primary,
-};
-
-export const SECONDARY_ADDRESS: AddressInput = {
-  ...ADDRESS_FACTS.secondary,
-};
-
-export const PICKUP_BILLING_ADDRESS: AddressInput = {
-  ...ADDRESS_FACTS.pickupBilling,
-};
+export const PRIMARY_ADDRESS: AddressInput = ADDRESS_FACTS.primary;
+export const SECONDARY_ADDRESS: AddressInput = ADDRESS_FACTS.secondary;
+export const PICKUP_BILLING_ADDRESS: AddressInput = ADDRESS_FACTS.pickupBilling;
 
 export interface CreditCardInput {
   number: string;
@@ -50,9 +45,7 @@ export interface CreditCardInput {
   cvv: string;
 }
 
-export const TEST_VISA: CreditCardInput = {
-  ...PAYMENT_FACTS.visa,
-};
+export const TEST_VISA: CreditCardInput = PAYMENT_FACTS.visa;
 
 export const STORE_LOCATOR_ZIP = STORE_FACTS.locatorPostalCode;
 export const STORE_LOCATOR_GEO = { latitude: '37.7749', longitude: '-122.4194' } as const;
@@ -68,9 +61,9 @@ function uniqueStamp(workerIndex?: number): string {
 }
 
 export function uniqueEmail(prefix: string, workerIndex?: number): string {
-  return `cuj-api-${prefix}-${uniqueStamp(workerIndex)}@${ACCEPTED_EMAIL_DOMAIN}`;
+  return `cuj-api-${prefix}-${uniqueStamp(workerIndex)}@${EMAIL_DOMAINS.accepted}`;
 }
 
 export function rejectedEmail(prefix: string): string {
-  return `cuj-api-${prefix}-${uniqueStamp()}@${REJECTED_EMAIL_DOMAIN}`;
+  return `cuj-api-${prefix}-${uniqueStamp()}@${EMAIL_DOMAINS.rejected}`;
 }

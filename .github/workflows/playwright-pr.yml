@@ -29,6 +29,8 @@ jobs:
       - run: bun run lint
       - run: bun run format:check
       - run: bun run test:contracts
+      - run: bun run test:targets
+      - run: bun run test:title-parity
       - run: bun run check:title-parity
 
   api-smoke:

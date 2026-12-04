@@ -1,11 +1,9 @@
 import { expect } from '@playwright/test';
-import { withSite } from './env';
+import { withLocale, withSite } from './env';
 import { ScapiClient } from './scapi-client';
 import type { Basket } from './scapi-types';
 import { parseJson } from './response';
 import { customerBasketsResponseSchema } from './schemas/baskets';
-
-
 
 export class CustomerBasketsClient extends ScapiClient {
   async listCustomerBaskets(accessToken: string, customerId: string): Promise<Basket[]> {
@@ -22,4 +20,14 @@ export class CustomerBasketsClient extends ScapiClient {
     return body.baskets ?? [];
   }
 
+  async deleteOpenBaskets(accessToken: string, customerId: string): Promise<void> {
+    for (const basket of await this.listCustomerBaskets(accessToken, customerId)) {
+      if (!basket.basketId || basket.status === 'completed') continue;
+      const response = await this.request.delete(
+        this.apiUrl('checkout/shopper-baskets/v2', `baskets/${basket.basketId}`),
+        { headers: this.authed(accessToken), params: withLocale() },
+      );
+      expect([204, 404], 'delete basket').toContain(response.status());
+    }
+  }
 }

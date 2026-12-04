@@ -177,7 +177,6 @@ assertValid(
 );
 assertInvalid(storeSearchResponseSchema, { data: [{ id: 'store-1' }] }, 'store without name');
 
-
 const jsonResponse = (payload, contentType = 'application/json') => ({
   headers: () => ({ 'content-type': contentType }),
   json: async () => payload,

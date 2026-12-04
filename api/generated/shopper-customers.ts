@@ -4,7 +4,7 @@
 // Version: 1.9.0
 // Source:  SalesforceCommerceCloud/commerce-sdk-isomorphic@main:apis/shopper-customers-oas-1.9.0/shopper-customers-oas-v1-public.yaml
 //
-// Regenerate with `pnpm gen:api:fetch && pnpm gen:api`.
+// Regenerate with `bun run gen:api:fetch && bun run gen:api`.
 
 export interface paths {
     "/organizations/{organizationId}/customers": {

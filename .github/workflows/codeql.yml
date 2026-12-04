@@ -6,7 +6,6 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    # Catches newly-disclosed vulnerability patterns in code that hasn't changed.
     - cron: '0 4 * * 1'
 
 permissions:

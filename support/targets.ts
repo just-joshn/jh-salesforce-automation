@@ -87,6 +87,17 @@ export function resolveTarget(input: NodeJS.ProcessEnv = process.env): Storefron
   };
 }
 
+export function resolveCanaryTarget(target: StorefrontTarget): StorefrontTarget {
+  return target.name === 'canary' ? target : targetProfiles.canary;
+}
+
+export function isCanaryTarget(target: StorefrontTarget): boolean {
+  return (
+    target.name === 'canary' ||
+    new URL(target.baseURL).hostname === new URL(targetProfiles.canary.baseURL).hostname
+  );
+}
+
 export function storefrontPath(target: StorefrontTarget, path = ''): string {
   const suffix = path.replace(/^\/+/, '');
   if (target.pathStyle === 'root') {

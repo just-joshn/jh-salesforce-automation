@@ -1,12 +1,6 @@
-import { expect, type Locator, type Page } from '@playwright/test';
-import { expectSignedIn, openPath } from '../site';
-
-export interface RegistrationDetails {
-  firstName: string;
-  lastName: string;
-  email: string;
-  password: string;
-}
+import type { Locator, Page } from '@playwright/test';
+import type { RegistrationDetails } from '../../../api/support/customers.client';
+import { openPath } from '../site';
 
 export class RegisterPage {
   readonly firstName: Locator;
@@ -14,13 +8,15 @@ export class RegisterPage {
   readonly email: Locator;
   readonly password: Locator;
   readonly createAccount: Locator;
+  readonly alert: Locator;
 
   constructor(private readonly page: Page) {
     this.firstName = page.getByRole('textbox', { name: 'First Name' });
     this.lastName = page.getByRole('textbox', { name: 'Last Name' });
     this.email = page.getByRole('textbox', { name: 'Email', exact: true });
-    this.password = page.getByRole('textbox', { name: 'Password' });
+    this.password = page.getByLabel('Password', { exact: true });
     this.createAccount = page.getByRole('button', { name: 'Create Account' });
+    this.alert = page.getByRole('alert');
   }
 
   async goto(): Promise<void> {
@@ -38,17 +34,5 @@ export class RegisterPage {
   async register(details: RegistrationDetails): Promise<void> {
     await this.goto();
     await this.submit(details);
-  }
-
-  async expectRejected(): Promise<void> {
-    await expect(this.page.getByRole('alert')).toBeVisible();
-    await expect(this.firstName).toBeVisible();
-  }
-
-  async expectAccountCreated(): Promise<void> {
-    await expect(this.page).toHaveURL(/\/account$/);
-    await expect(this.page.getByRole('heading', { name: 'My Account', level: 1 })).toBeVisible();
-    await expectSignedIn(this.page);
-    await expect(this.page.getByRole('button', { name: 'Log Out' })).toBeVisible();
   }
 }

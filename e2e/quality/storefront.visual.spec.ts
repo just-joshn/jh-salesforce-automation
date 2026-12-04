@@ -2,12 +2,7 @@ import { expect, test } from '@playwright/test';
 import { openMain } from '../support/site';
 import { PRODUCTS } from '../support/test-data';
 
-const screenshotOptions = {
-  animations: 'disabled' as const,
-  fullPage: true,
-  maxDiffPixelRatio: 0.01,
-  threshold: 0.2,
-};
+const screenshotOptions = { fullPage: true };
 
 const cartBreakpoints = [
   { name: 'phone', width: 375, height: 812 },
@@ -16,8 +11,10 @@ const cartBreakpoints = [
 ] as const;
 
 test.describe('Storefront visual regression', { tag: ['@nightly', '@visual'] }, () => {
+  test.skip(process.platform !== 'linux', 'Visual snapshots use the pinned Linux Playwright image');
+
   test('home layout', async ({ page }) => {
-    await openMain(page, '', 10_000);
+    await openMain(page);
     await expect(page).toHaveScreenshot('home.png', {
       ...screenshotOptions,
       mask: [page.getByText(/© \d{4} Salesforce/)],
@@ -25,7 +22,7 @@ test.describe('Storefront visual regression', { tag: ['@nightly', '@visual'] }, 
   });
 
   test('search results layout', async ({ page }) => {
-    await openMain(page, '/search?q=tie', 10_000);
+    await openMain(page, '/search?q=tie');
     await expect(
       page.getByRole('heading', { level: 1, name: 'tie', exact: true }).filter({ visible: true }),
     ).toBeVisible();
@@ -33,22 +30,18 @@ test.describe('Storefront visual regression', { tag: ['@nightly', '@visual'] }, 
   });
 
   test('product detail layout', async ({ page }) => {
-    await openMain(page, `/product/${PRODUCTS.hoopEarring.id}`, 10_000);
+    await openMain(page, `/product/${PRODUCTS.hoopEarring.id}`);
     const heading = page
       .getByRole('heading', { level: 2, name: PRODUCTS.hoopEarring.name, exact: true })
       .filter({ visible: true });
     await expect(heading).toBeVisible();
-    await expect(heading).toHaveScreenshot('product-detail-title.png', {
-      animations: 'disabled',
-      maxDiffPixelRatio: 0.01,
-      threshold: 0.2,
-    });
+    await expect(heading).toHaveScreenshot('product-detail-title.png');
   });
 
   for (const breakpoint of cartBreakpoints) {
     test(`cart layout at ${breakpoint.name}`, async ({ page }) => {
       await page.setViewportSize({ width: breakpoint.width, height: breakpoint.height });
-      await openMain(page, '/cart', 10_000);
+      await openMain(page, '/cart');
       await expect(page).toHaveScreenshot(`cart-${breakpoint.name}.png`, screenshotOptions);
     });
   }
